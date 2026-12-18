@@ -18,6 +18,7 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=4000
+ENV LOCAL_DB_PATH=/tmp/fogmode.db.json
 
 COPY --from=builder /app/package.json /app/package-lock.json ./
 COPY --from=builder /app/node_modules ./node_modules
