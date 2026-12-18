@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import os from 'node:os';
 import path from 'node:path';
 
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
@@ -28,17 +29,21 @@ export interface AppConfig {
 }
 
 export function loadConfig(): AppConfig {
+  const defaultDbPath = process.env.VERCEL
+    ? path.join(os.tmpdir(), 'fogmode.db.json')
+    : path.resolve(process.cwd(), '.data/fogmode.db.json');
+
   return {
     nodeEnv: process.env.NODE_ENV ?? 'development',
     appStage: (process.env.APP_STAGE as AppConfig['appStage']) ?? 'demo',
     port: Number(process.env.PORT ?? 4000),
-    frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+    frontendUrl: process.env.FRONTEND_URL ?? (process.env.VERCEL ? '*' : 'http://localhost:5173'),
     jwtSecret: process.env.JWT_SECRET ?? 'fog-mode-2-dev-secret-change-in-production-2026',
     authProvider: (process.env.AUTH_PROVIDER as AppConfig['authProvider']) ?? 'local',
     cognitoUserPoolId: process.env.COGNITO_USER_POOL_ID || undefined,
     cognitoClientId: process.env.COGNITO_CLIENT_ID || undefined,
     dataStore: (process.env.DATA_STORE as AppConfig['dataStore']) ?? 'local',
-    localDbPath: process.env.LOCAL_DB_PATH ?? path.resolve(process.cwd(), '.data/fogmode.db.json'),
+    localDbPath: process.env.LOCAL_DB_PATH ?? defaultDbPath,
     dynamoTableName: process.env.DYNAMODB_TABLE_NAME ?? 'fogmode-main-demo',
     trainDataProvider: (process.env.TRAIN_DATA_PROVIDER as AppConfig['trainDataProvider']) ?? 'demo',
     railApiBaseUrl: process.env.RAIL_API_BASE_URL || undefined,
