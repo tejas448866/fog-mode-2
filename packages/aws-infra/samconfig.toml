@@ -1,0 +1,25 @@
+version = 0.1
+
+[dev.deploy.parameters]
+stack_name = "fogmode-2-dev"
+resolve_s3 = true
+s3_prefix = "fogmode-2-dev"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Stage=dev TrainDataProvider=demo"
+
+[demo.deploy.parameters]
+stack_name = "fogmode-2-demo"
+resolve_s3 = true
+s3_prefix = "fogmode-2-demo"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Stage=demo TrainDataProvider=demo"
+
+[prod.deploy.parameters]
+stack_name = "fogmode-2-prod"
+resolve_s3 = true
+s3_prefix = "fogmode-2-prod"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Stage=prod TrainDataProvider=live-adapter"

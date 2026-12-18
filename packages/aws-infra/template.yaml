@@ -1,0 +1,259 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  FOG MODE 2.0 — Serverless AI-Powered Railway Connection Protection & Journey Recovery Platform
+
+Parameters:
+  Stage:
+    Type: String
+    Default: demo
+    AllowedValues: [dev, demo, prod]
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    Default: replace-with-ssm-or-secrets-manager-value
+  BedrockModelId:
+    Type: String
+    Default: anthropic.claude-3-5-sonnet-20241022-v2:0
+  TrainDataProvider:
+    Type: String
+    Default: demo
+    AllowedValues: [demo, live-adapter]
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 25
+    MemorySize: 512
+    Tracing: Active
+    Environment:
+      Variables:
+        NODE_ENV: production
+        APP_STAGE: !Ref Stage
+        DATA_STORE: dynamodb
+        DYNAMODB_TABLE_NAME: !Ref FogModeMainTable
+        TRAIN_DATA_PROVIDER: !Ref TrainDataProvider
+        SNS_ALERT_TOPIC_ARN: !Ref PassengerAlertsTopic
+        SQS_MONITOR_QUEUE_URL: !Ref MonitoringEvaluationQueue
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        JWT_SECRET: !Ref JwtSecret
+        COGNITO_USER_POOL_ID: !Ref FogModeUserPool
+        COGNITO_CLIENT_ID: !Ref FogModeUserPoolClient
+        LOCATION_PLACE_INDEX: !Ref FogModePlaceIndex
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # 1. Amazon DynamoDB — Single-Table Design (No Table Scans)
+  # ---------------------------------------------------------------------------
+  FogModeMainTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub fogmode-main-${Stage}
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  # ---------------------------------------------------------------------------
+  # 2. Amazon Cognito — User Identity & Auth
+  # ---------------------------------------------------------------------------
+  FogModeUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub fogmode-users-${Stage}
+      AutoVerifiedAttributes: [email]
+      UsernameAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+
+  FogModeUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub fogmode-web-${Stage}
+      UserPoolId: !Ref FogModeUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+
+  # ---------------------------------------------------------------------------
+  # 3. Amazon SQS + DLQ — Reliable Event Buffering
+  # ---------------------------------------------------------------------------
+  MonitoringDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub fogmode-monitor-dlq-${Stage}
+      MessageRetentionPeriod: 1209600
+
+  MonitoringEvaluationQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub fogmode-monitor-queue-${Stage}
+      VisibilityTimeout: 60
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt MonitoringDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  # ---------------------------------------------------------------------------
+  # 4. Amazon SNS — SMS & Email Notification Workflows
+  # ---------------------------------------------------------------------------
+  PassengerAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub fogmode-passenger-alerts-${Stage}
+
+  # ---------------------------------------------------------------------------
+  # 5. Amazon Location Service — Station Geocoding & Proximity
+  # ---------------------------------------------------------------------------
+  FogModePlaceIndex:
+    Type: AWS::Location::PlaceIndex
+    Properties:
+      IndexName: !Sub fogmode-stations-${Stage}
+      DataSource: Esri
+      PricingPlan: RequestBasedUsage
+
+  # ---------------------------------------------------------------------------
+  # 6. Amazon API Gateway + API Lambda (Least-Privilege IAM)
+  # ---------------------------------------------------------------------------
+  FogModeHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        AllowHeaders: [Authorization, Content-Type]
+
+  ApiLambdaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub fogmode-api-${Stage}
+      Handler: dist/handlers/apiHandler.handler
+      CodeUri: .
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FogModeMainTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt PassengerAlertsTopic.TopicName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:Converse
+              Resource: !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/*
+            - Effect: Allow
+              Action:
+                - geo:SearchPlaceIndexForPosition
+                - geo:SearchPlaceIndexForText
+              Resource: !GetAtt FogModePlaceIndex.Arn
+      Events:
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeHttpApi
+            Path: /{proxy+}
+            Method: ANY
+
+  # ---------------------------------------------------------------------------
+  # 7. Amazon EventBridge -> Scheduled Fan-Out Lambda -> SQS
+  # ---------------------------------------------------------------------------
+  ScheduledMonitorLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub fogmode-scheduled-monitor-${Stage}
+      Handler: dist/handlers/scheduledMonitorHandler.handler
+      CodeUri: .
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FogModeMainTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt MonitoringEvaluationQueue.QueueName
+      Events:
+        EveryMinuteSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 minute)
+            Description: Trigger Fog Mode connection risk monitoring sweep
+
+  # ---------------------------------------------------------------------------
+  # 8. SQS Worker Lambda — Evaluates Connection Risk & Dispatches Alerts
+  # ---------------------------------------------------------------------------
+  RiskWorkerLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub fogmode-risk-worker-${Stage}
+      Handler: dist/handlers/riskWorkerHandler.handler
+      CodeUri: .
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FogModeMainTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt PassengerAlertsTopic.TopicName
+      Events:
+        QueueTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt MonitoringEvaluationQueue.Arn
+            BatchSize: 10
+
+  # ---------------------------------------------------------------------------
+  # 9. Amazon CloudWatch — Monitoring & Operational Alarms
+  # ---------------------------------------------------------------------------
+  DlqDepthAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub fogmode-dlq-nonempty-${Stage}
+      AlarmDescription: Alerts ops if Fog Mode risk-evaluation jobs land in the DLQ
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt MonitoringDeadLetterQueue.QueueName
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+
+Outputs:
+  ApiEndpoint:
+    Description: API Gateway HTTP API endpoint URL
+    Value: !Sub https://${FogModeHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}
+  DynamoTableName:
+    Value: !Ref FogModeMainTable
+  UserPoolId:
+    Value: !Ref FogModeUserPool
+  UserPoolClientId:
+    Value: !Ref FogModeUserPoolClient
+  AlertsTopicArn:
+    Value: !Ref PassengerAlertsTopic

@@ -1,0 +1,32 @@
+{
+  "name": "fog-mode-2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "FOG MODE 2.0 — AI-Powered Railway Connection Protection & Journey Recovery Platform",
+  "workspaces": [
+    "packages/shared",
+    "packages/core",
+    "packages/db",
+    "packages/backend",
+    "packages/frontend",
+    "packages/aws-infra"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=packages/core && npm run build --workspace=packages/db && npm run build --workspace=packages/backend && npm run build --workspace=packages/frontend",
+    "dev": "concurrently -n API,WEB -c cyan,blue \"npm run dev --workspace=packages/backend\" \"npm run dev --workspace=packages/frontend\"",
+    "dev:backend": "npm run dev --workspace=packages/backend",
+    "dev:frontend": "npm run dev --workspace=packages/frontend",
+    "start": "npm run start --workspace=packages/backend",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: fog-mode-2
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node packages/backend/dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_STAGE
+        value: demo
+      - key: DATA_STORE
+        value: local
+      - key: TRAIN_DATA_PROVIDER
+        value: demo
+      - key: FRONTEND_URL
+        value: "*"
+      - key: JWT_SECRET
+        generateValue: true
