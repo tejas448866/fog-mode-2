@@ -1,5 +1,5 @@
 /* FOG MODE offline shell — versioned cache, network-first for pages/APIs. */
-const CACHE = 'fogmode-shell-v4';
+const CACHE = 'fogmode-shell-v5';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

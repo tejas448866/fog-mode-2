@@ -19,6 +19,7 @@ import type { LiveStopInfo } from '../../types/fogMode';
 import { resolveStationCode, searchStations, stationName } from './stations';
 import { SPEECH_LANG, stringsFor, type FogLang } from './i18n';
 import { SmartPanel } from './FogSmart';
+const CarePanel = React.lazy(() => import('./FogCare').then((m) => ({ default: m.CarePanel })));
 import { RealMap, type RealMapPoint, type RealMapSegment } from './RealMap';
 import { PnrSkeleton, RoutesSkeleton } from './Skeleton';
 
@@ -822,6 +823,10 @@ export function ResultExtras({
         voiceEnabled={voiceEnabled}
         speakText={(text) => speak(text, lang)}
       />
+
+      <React.Suspense fallback={null}>
+        <CarePanel result={result} lang={lang} />
+      </React.Suspense>
 
       <div className="grid lg:grid-cols-2 gap-4 items-start">
         <RailwayRadar result={result} lang={lang} />
