@@ -8,7 +8,8 @@ import type { CustomInterchangeResult } from '../../context/FogModeContext';
 import { stationCoords, stationName } from './stations';
 import { crowdEstimate, stationTier, walkingEstimate } from './FogSmart';
 import { Skel } from './Skeleton';
-import type { FogLang } from './i18n';
+import { panelStrings, type FogLang } from './i18n';
+import { confirmSharedReport, fetchSharedReports, postSharedReport, supabaseConfigured } from './supabase';
 
 /* Passenger Care — 10 features. Honest labels: estimates are estimates,
    reports are on-device until a shared database is connected. */
@@ -42,7 +43,7 @@ interface PassengerReport {
   id: string; type: ReportType; stationCode: string; trainNumber?: string;
   detail: string; level?: 'Low' | 'Moderate' | 'High' | 'Very high';
   createdAt: number; expiresAt: number; confirmations: number; confirmedByMe?: boolean;
-  source: 'on-device'; // becomes 'shared' once a database (e.g. Supabase) is connected
+  source: 'on-device' | 'shared';
 }
 const REPORT_LABELS: Record<ReportType, string> = {
   platform: 'Platform change', crowding: 'Crowding', disruption: 'Disruption',
@@ -99,7 +100,8 @@ const btn = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0E2238] 
 const btnGhost = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-[#1B3A5C]/25 text-[#0E2238] text-xs font-bold hover:bg-[#EEF2F7] active:scale-[0.97] transition';
 const chip = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold';
 
-export function CarePanel({ result }: { result: CustomInterchangeResult; lang: FogLang }) {
+export function CarePanel({ result, lang }: { result: CustomInterchangeResult; lang: FogLang }) {
+  const p = panelStrings(lang);
   const [tab, setTab] = useState<'reports' | 'station' | 'care' | 'circle'>('reports');
   const ic = result.interchangeCode.toUpperCase();
   const icName = result.interchangeName || stationName(ic) || ic;
@@ -124,19 +126,62 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
   /* reports */
   const [reports, setReports] = useState<PassengerReport[]>(() =>
     load<PassengerReport[]>(REPORTS_KEY, []).filter((r) => r.expiresAt > Date.now()));
+  const [sharedReports, setSharedReports] = useState<PassengerReport[]>([]);
+  const [sharedError, setSharedError] = useState(false);
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+    let live = true;
+    const loadShared = () => fetchSharedReports(ic)
+      .then((rows) => {
+        if (!live) return;
+        setSharedError(false);
+        setSharedReports(rows.map((r) => ({
+          id: r.id, type: (['platform','crowding','disruption','cleanliness','other'].includes(r.category) ? r.category : 'other') as ReportType,
+          stationCode: r.station_code, trainNumber: r.train_number || undefined, detail: r.message,
+          level: (r.crowd_level as PassengerReport['level']) || undefined,
+          createdAt: new Date(r.created_at).getTime(), expiresAt: new Date(r.expires_at).getTime(),
+          confirmations: r.confirmations, source: 'shared' as const
+        })));
+      })
+      .catch(() => { if (live) setSharedError(true); });
+    loadShared();
+    const id = window.setInterval(loadShared, 60_000);
+    return () => { live = false; window.clearInterval(id); };
+  }, [ic]);
   const [rType, setRType] = useState<ReportType>('crowding');
   const [rDetail, setRDetail] = useState('');
   const [rLevel, setRLevel] = useState<'Low' | 'Moderate' | 'High' | 'Very high'>('High');
   const persistReports = (next: PassengerReport[]) => { setReports(next); save(REPORTS_KEY, next); };
-  const stationReports = reports.filter((r) => r.stationCode === ic && r.expiresAt > Date.now());
-  const addReport = () => {
+  const localStationReports = reports.filter((r) => r.stationCode === ic && r.expiresAt > Date.now());
+  const stationReports = supabaseConfigured && !sharedError
+    ? [...sharedReports, ...localStationReports.filter((l) => !sharedReports.some((x) => x.detail === l.detail && Math.abs(x.createdAt - l.createdAt) < 120_000))]
+        .sort((a, b) => b.createdAt - a.createdAt)
+    : localStationReports;
+  const addReport = async () => {
     const detail = rDetail.trim() || (rType === 'crowding' ? `Crowding looks ${rLevel.toLowerCase()} at ${ic}` : REPORT_LABELS[rType]);
+    setRDetail('');
+    if (supabaseConfigured) {
+      try {
+        const row = await postSharedReport({
+          station_code: ic, train_number: result.train1Number, category: rType,
+          message: detail, crowd_level: rType === 'crowding' ? rLevel : undefined
+        });
+        if (row) {
+          setSharedReports((prev) => [{
+            id: row.id, type: rType, stationCode: ic, trainNumber: result.train1Number, detail,
+            level: rType === 'crowding' ? rLevel : undefined,
+            createdAt: new Date(row.created_at).getTime(), expiresAt: new Date(row.expires_at).getTime(),
+            confirmations: 0, source: 'shared' as const
+          }, ...prev]);
+          return;
+        }
+      } catch { setSharedError(true); }
+    }
     persistReports([{
       id: `rep_${Date.now()}`, type: rType, stationCode: ic, trainNumber: result.train1Number,
       detail, level: rType === 'crowding' ? rLevel : undefined,
       createdAt: Date.now(), expiresAt: Date.now() + REPORT_TTL_MS, confirmations: 0, source: 'on-device'
     }, ...reports.filter((r) => r.expiresAt > Date.now())]);
-    setRDetail('');
   };
 
   /* 2. crowd deepened: base + reports + weather */
@@ -224,17 +269,17 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
   const mapsSearch = (q: string) => `https://www.google.com/maps/search/${encodeURIComponent(`${q} near ${icName} railway station`)}`;
 
   const tabs = [
-    { id: 'reports' as const, label: 'Reports & Weather' },
-    { id: 'station' as const, label: 'Station & Safety' },
-    { id: 'care' as const, label: 'Accessibility & Costs' },
-    { id: 'circle' as const, label: 'Circle & Lost-Found' }
+    { id: 'reports' as const, label: p.tabReports },
+    { id: 'station' as const, label: p.tabStation },
+    { id: 'care' as const, label: p.tabCare },
+    { id: 'circle' as const, label: p.tabCircle }
   ];
 
   return (
     <section className="glass-card rounded-3xl border border-[#1B3A5C]/15 p-4 sm:p-5 space-y-4" aria-label="Passenger Care">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 font-extrabold text-[#0E2238]">
-          <HeartHandshake className="w-5 h-5 text-[#D97706]" /> Passenger Care
+          <HeartHandshake className="w-5 h-5 text-[#D97706]" /> {p.careTitle}
           <span className={`${chip} bg-[#0D9488]/15 text-[#0D9488]`}>10 new</span>
         </h3>
         <span className="text-[11px] text-[#1B3A5C]/70">at {icName} ({ic})</span>
@@ -252,8 +297,8 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
         <div className="grid lg:grid-cols-2 gap-4 items-start">
           {/* 1 reports */}
           <div className={card}>
-            <h4 className={h3}><Users className="w-4 h-4 text-[#D97706]" /> Passenger-Powered Live Reports</h4>
-            <p className={sub}>Report what you see at {ic}. <strong>Stored on this device only</strong> until a shared database is connected — other passengers can’t see these yet. Reports expire after 2 hours.</p>
+            <h4 className={h3}><Users className="w-4 h-4 text-[#D97706]" /> {p.reportsTitle}</h4>
+            <p className={sub}>Report what you see at {ic}. <strong>{supabaseConfigured && !sharedError ? p.sharedReports : p.onDeviceReports}</strong> Reports expire after 2 hours.</p>
             <div className="grid grid-cols-2 gap-2">
               <select className={input} value={rType} onChange={(e) => setRType(e.target.value as ReportType)} aria-label="Report type">
                 {(Object.keys(REPORT_LABELS) as ReportType[]).map((k) => <option key={k} value={k}>{REPORT_LABELS[k]}</option>)}
@@ -266,9 +311,9 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
             </div>
             <input className={input} value={rDetail} onChange={(e) => setRDetail(e.target.value)}
               placeholder={rType === 'platform' ? 'e.g. Moved to platform 4' : 'Add a short detail (optional)'} maxLength={140} />
-            <button type="button" className={btn} onClick={addReport}><Plus className="w-3.5 h-3.5" /> Add report</button>
+            <button type="button" className={btn} onClick={addReport}><Plus className="w-3.5 h-3.5" /> {p.addReport}</button>
             {stationReports.length === 0 ? (
-              <p className={sub}>No reports for {ic} on this device yet. Be the first — yours will also sharpen the crowd estimate below.</p>
+              <p className={sub}>{p.noReports}</p>
             ) : (
               <ul className="space-y-2">
                 {stationReports.map((r) => (
@@ -280,11 +325,20 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
                     <p className="text-[#0E2238] font-medium">{r.detail}</p>
                     <div className="flex gap-2">
                       <button type="button" className={btnGhost} disabled={r.confirmedByMe}
-                        onClick={() => persistReports(reports.map((x) => x.id === r.id ? { ...x, confirmations: x.confirmations + 1, confirmedByMe: true } : x))}>
-                        <CheckCircle2 className="w-3.5 h-3.5" /> {r.confirmedByMe ? `Confirmed (${r.confirmations})` : `I see this too (${r.confirmations})`}
+                        onClick={() => {
+                          if (r.source === 'shared') {
+                            setSharedReports((prev) => prev.map((x) => x.id === r.id ? { ...x, confirmations: x.confirmations + 1, confirmedByMe: true } : x));
+                            confirmSharedReport(r.id).catch(() => setSharedError(true));
+                          } else {
+                            persistReports(reports.map((x) => x.id === r.id ? { ...x, confirmations: x.confirmations + 1, confirmedByMe: true } : x));
+                          }
+                        }}>
+                        <CheckCircle2 className="w-3.5 h-3.5" /> {r.confirmedByMe ? `${p.confirmed} (${r.confirmations})` : `${p.iSeeThis} (${r.confirmations})`}
                       </button>
-                      <button type="button" className={btnGhost} aria-label="Delete report"
-                        onClick={() => persistReports(reports.filter((x) => x.id !== r.id))}><Trash2 className="w-3.5 h-3.5" /></button>
+                      {r.source === 'on-device' && (
+                        <button type="button" className={btnGhost} aria-label="Delete report"
+                          onClick={() => persistReports(reports.filter((x) => x.id !== r.id))}><Trash2 className="w-3.5 h-3.5" /></button>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -295,7 +349,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
           <div className="space-y-4">
             {/* 5 weather */}
             <div className={card}>
-              <h4 className={h3}><CloudFog className="w-4 h-4 text-[#0D9488]" /> Weather Impact Intelligence</h4>
+              <h4 className={h3}><CloudFog className="w-4 h-4 text-[#0D9488]" /> {p.weatherTitle}</h4>
               {weatherState === 'loading' && <div className="space-y-2" aria-busy="true"><Skel className="h-4 w-2/3" /><Skel className="h-4 w-1/2" /><Skel className="h-10 w-full" /></div>}
               {weatherState === 'nocoords' && <p className={sub}>Weather needs station coordinates, which we don’t have for {ic} yet. Check the map links in Station Companion instead.</p>}
               {weatherState === 'error' && <p className={sub}>Weather service didn’t respond. Your train verdict above is unaffected — try again in a few minutes.</p>}
@@ -318,7 +372,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
 
             {/* 2 crowd deepened */}
             <div className={card}>
-              <h4 className={h3}><Users className="w-4 h-4 text-[#D97706]" /> Crowd-Aware Transfer</h4>
+              <h4 className={h3}><Users className="w-4 h-4 text-[#D97706]" /> {p.crowdTitle}</h4>
               <p className="text-xs text-[#0E2238]">Crowd estimate at {ic}: <strong>{crowd.level}</strong> · transfer walk ≈ <strong>{crowd.walkMinutes} min</strong>{crowd.extraMinutes > 0 ? <> (<strong>+{crowd.extraMinutes} min</strong> due to crowd)</> : ''} <span className="text-[#1B3A5C]/65">(estimate)</span></p>
               <ul className="space-y-1">
                 {crowd.factors.map((f, i) => (
@@ -330,7 +384,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
 
             {/* 4 platform intelligence */}
             <div className={card}>
-              <h4 className={h3}><Sparkles className="w-4 h-4 text-[#D97706]" /> Platform Change Intelligence</h4>
+              <h4 className={h3}><Sparkles className="w-4 h-4 text-[#D97706]" /> {p.platformIntel}</h4>
               <p className="text-xs font-bold text-[#0E2238]">{platformImpact.title}</p>
               <p className={sub}>{platformImpact.body}</p>
               <p className={sub}>Your buffer after transfer: <strong className="text-[#0E2238]">{result.remainingBufferMinutes} min</strong>. {platformImpact.extra > result.remainingBufferMinutes ? 'Platform walk alone may eat the buffer — move fast and keep watch alerts on; we alert you if the platform changes while watching.' : 'Buffer covers the platform walk. Keep watch alerts on — we alert you if the platform changes while watching.'}</p>
@@ -343,7 +397,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
         <div className="grid lg:grid-cols-2 gap-4 items-start">
           {/* 6 station companion */}
           <div className={card}>
-            <h4 className={h3}><MapPin className="w-4 h-4 text-[#0D9488]" /> Station Companion — {icName}</h4>
+            <h4 className={h3}><MapPin className="w-4 h-4 text-[#0D9488]" /> {p.stationCompanion} — {icName}</h4>
             <p className={sub}>General guidance for Indian stations (exact locations vary — confirm on station boards / enquiry). Tap a facility to see it on Google Maps.</p>
             <div className="grid grid-cols-2 gap-2">
               {[
@@ -368,7 +422,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
 
           {/* 7 safe waiting */}
           <div className={card}>
-            <h4 className={h3}><ShieldCheck className="w-4 h-4 text-[#0D9488]" /> Safe Waiting Assistant {isNight && <span className={`${chip} bg-[#0E2238] text-[#F8FAFC]`}><Moon className="w-3 h-3" /> Night mode</span>}</h4>
+            <h4 className={h3}><ShieldCheck className="w-4 h-4 text-[#0D9488]" /> {p.safeWaiting} {isNight && <span className={`${chip} bg-[#0E2238] text-[#F8FAFC]`}><Moon className="w-3 h-3" /> {p.nightMode}</span>}</h4>
             <ul className="space-y-1.5 text-xs text-[#1B3A5C]/90 leading-relaxed list-disc pl-4">
               <li>Wait near the <strong>enquiry counter, help desk or RPF post</strong> — staffed, well-lit areas.</li>
               <li>Prefer the <strong>main waiting room / ladies waiting room</strong> over empty platform ends.</li>
@@ -394,7 +448,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
         <div className="grid lg:grid-cols-2 gap-4 items-start">
           {/* 3 accessibility */}
           <div className={card} style={{ fontSize: a11y.lowVision ? '1.05rem' : undefined }}>
-            <h4 className={h3}><Accessibility className="w-4 h-4 text-[#0D9488]" /> Accessibility Route Planner</h4>
+            <h4 className={h3}><Accessibility className="w-4 h-4 text-[#0D9488]" /> {p.accessibility}</h4>
             <div className="grid grid-cols-2 gap-2">
               {([
                 ['wheelchair', 'Wheelchair user'], ['elderly', 'Elderly passenger'],
@@ -423,7 +477,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
 
           {/* 8 cost guardian */}
           <div className={card}>
-            <h4 className={h3}><Wallet className="w-4 h-4 text-[#D97706]" /> Journey Cost Guardian</h4>
+            <h4 className={h3}><Wallet className="w-4 h-4 text-[#D97706]" /> {p.costGuardian}</h4>
             <p className={sub}>If the connection breaks at {ic}, compare your options. All figures are editable estimates.</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-bold text-[#1B3A5C]">
               <label>Wait (hours)<input type="number" min={0} className={input} value={waitHours} onChange={(e) => setWaitHours(Number(e.target.value))} /></label>
@@ -441,8 +495,8 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
                     <span className="font-mono font-extrabold text-[#0E2238] inline-flex items-center"><IndianRupee className="w-3.5 h-3.5" />{o.cost.toLocaleString('en-IN')}</span>
                   </div>
                   <p className={sub}>{o.time} · {o.note}</p>
-                  {i === 0 && <span className={`${chip} bg-emerald-100 text-emerald-900 mt-1`}>Cheapest</span>}
-                  {o.name.startsWith('Cab') && cabKm > 0 && cabKm <= 250 && <span className={`${chip} bg-[#D97706]/15 text-[#92400E] mt-1 ml-1`}>Fastest</span>}
+                  {i === 0 && <span className={`${chip} bg-emerald-100 text-emerald-900 mt-1`}>{p.cheapest}</span>}
+                  {o.name.startsWith('Cab') && cabKm > 0 && cabKm <= 250 && <span className={`${chip} bg-[#D97706]/15 text-[#92400E] mt-1 ml-1`}>{p.fastest}</span>}
                 </li>
               ))}
             </ul>
@@ -454,7 +508,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
         <div className="grid lg:grid-cols-2 gap-4 items-start">
           {/* 9 trusted circle */}
           <div className={card}>
-            <h4 className={h3}><Users className="w-4 h-4 text-[#0D9488]" /> Trusted Passenger Circle</h4>
+            <h4 className={h3}><Users className="w-4 h-4 text-[#0D9488]" /> {p.trustedCircle}</h4>
             {verdictPrompt && (
               <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2.5 text-xs text-amber-950 flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -475,7 +529,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
             </div>
             <button type="button" className={btn} disabled={!cName.trim() || cPhone.replace(/\D/g, '').length < 10}
               onClick={() => { persistCircle([...circle, { name: cName.trim(), phone: cPhone.replace(/[^\d+]/g, '') }]); setCName(''); setCPhone(''); }}>
-              <Plus className="w-3.5 h-3.5" /> Add to circle
+              <Plus className="w-3.5 h-3.5" /> {p.addToCircle}
             </button>
             {circle.length === 0 ? <p className={sub}>Add family/friends once — then one tap sends them a ready update. Stored only on this device.</p> : (
               <ul className="space-y-2">
@@ -493,7 +547,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
 
           {/* 10 lost & found */}
           <div className={card}>
-            <h4 className={h3}><Briefcase className="w-4 h-4 text-[#D97706]" /> Smart Lost-and-Found</h4>
+            <h4 className={h3}><Briefcase className="w-4 h-4 text-[#D97706]" /> {p.lostFound}</h4>
             <div className="grid grid-cols-2 gap-2">
               <input className={input} placeholder="Lost item *" value={lf.item} onChange={(e) => setLf({ ...lf, item: e.target.value })} />
               <input className={input} placeholder="Coach / seat" value={lf.coach} onChange={(e) => setLf({ ...lf, coach: e.target.value })} />
@@ -505,12 +559,12 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
             <pre className="whitespace-pre-wrap rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2.5 text-[11px] text-[#0E2238] leading-relaxed">{lostText}</pre>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btn} disabled={!lf.item.trim()} onClick={() => copyText(lostText, 'lost')}>
-                <Copy className="w-3.5 h-3.5" /> {copied === 'lost' ? 'Copied!' : 'Copy complaint'}
+                <Copy className="w-3.5 h-3.5" /> {copied === 'lost' ? p.copied : p.copyComplaint}
               </button>
               <a href="tel:139" className={btnGhost}><Phone className="w-3.5 h-3.5" /> Call RailMadad 139</a>
               <button type="button" className={btnGhost} disabled={!lf.item.trim()}
                 onClick={() => { const next = [{ id: `lost_${Date.now()}`, item: lf.item.trim(), status: 'reported' as const, createdAt: Date.now(), text: lostText }, ...lost]; setLost(next); save(LOST_KEY, next); }}>
-                Save report
+                {p.saveReport}
               </button>
             </div>
             <ul className="space-y-1 text-xs text-[#1B3A5C]/85 list-disc pl-4">
@@ -539,7 +593,7 @@ export function CarePanel({ result }: { result: CustomInterchangeResult; lang: F
 
       <p className="flex items-start gap-1.5 text-[11px] text-[#1B3A5C]/65">
         <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
-        Passenger Care estimates are guidance, not guarantees. Reports, circle contacts and lost-found records stay on this device.
+        Passenger Care estimates are guidance, not guarantees. {supabaseConfigured ? 'Shared reports are visible to other passengers; circle contacts and lost-found records stay on this device.' : 'Reports, circle contacts and lost-found records stay on this device.'}
       </p>
     </section>
   );

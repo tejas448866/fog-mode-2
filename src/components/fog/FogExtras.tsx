@@ -17,7 +17,8 @@ import {
 import type { CustomInterchangeResult } from '../../context/FogModeContext';
 import type { LiveStopInfo } from '../../types/fogMode';
 import { resolveStationCode, searchStations, stationName } from './stations';
-import { SPEECH_LANG, stringsFor, type FogLang } from './i18n';
+import { panelStrings, SPEECH_LANG, stringsFor, type FogLang } from './i18n';
+import { pushConfigured, subscribeToPush, unsubscribeFromPush } from './supabase';
 import { SmartPanel } from './FogSmart';
 const CarePanel = React.lazy(() => import('./FogCare').then((m) => ({ default: m.CarePanel })));
 import { RealMap, type RealMapPoint, type RealMapSegment } from './RealMap';
@@ -400,6 +401,10 @@ function RecoveryTimeline({
                 {clock(r.departureTime)} → {clock(r.expectedArrival)} IST ·{' '}
                 {Math.floor(r.totalDurationMinutes / 60)}h {r.totalDurationMinutes % 60}m
               </span>
+              {dest && r.legs[0]?.trainNumber && (
+                <SeatCheck train={r.legs[0].trainNumber} from={result.interchangeCode} to={dest}
+                  date={new Date(new Date(r.departureTime).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10)} lang={lang} />
+              )}
             </li>
           ))}
         </ul>
@@ -535,6 +540,86 @@ export function PnrChecker({ lang }: { lang: FogLang }) {
         </div>
       )}
     </div>
+  );
+}
+
+
+/* ---------------- Background push toggle ---------------- */
+function PushToggle({ result, lang }: { result: CustomInterchangeResult; lang: FogLang }) {
+  const p = panelStrings(lang);
+  const [state, setState] = useState<'off' | 'on' | 'busy' | 'denied' | 'unsupported'>(() => {
+    try { return window.localStorage.getItem('fogmode_push_on') ? 'on' : 'off'; } catch { return 'off'; }
+  });
+  if (!pushConfigured) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-semibold max-w-md">
+        <BellRing className="w-3.5 h-3.5 shrink-0" /> {p.pushTitle}: {p.pushNotConfigured}
+      </span>
+    );
+  }
+  const toggle = async () => {
+    if (state === 'on') { await unsubscribeFromPush(); setState('off'); return; }
+    setState('busy');
+    try {
+      const base = result.train2DepIso ? new Date(result.train2DepIso) : new Date();
+      const journeyDate = new Date(base.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
+      const r = await subscribeToPush({
+        train1Number: result.train1Number, train2Number: result.train2Number,
+        interchangeCode: result.interchangeCode, destinationCode: result.destinationCode,
+        journeyDate, departIso: result.train2DepIso
+      });
+      setState(r === 'subscribed' ? 'on' : r === 'denied' ? 'denied' : 'unsupported');
+    } catch { setState('unsupported'); }
+  };
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button type="button" onClick={() => void toggle()} disabled={state === 'busy'}
+        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition active:scale-[0.97] disabled:opacity-50 ${state === 'on' ? 'bg-[#0D9488] text-[#F8FAFC]' : 'bg-white border border-[#1B3A5C]/25 text-[#0E2238] hover:bg-[#EEF2F7]'}`}>
+        <BellRing className="w-3.5 h-3.5" /> {state === 'on' ? p.pushOn : p.pushOff}
+      </button>
+      {state === 'denied' && <span className="text-[11px] text-rose-800">{p.pushDenied}</span>}
+      {state === 'unsupported' && <span className="text-[11px] text-rose-800">{p.pushUnsupported}</span>}
+    </span>
+  );
+}
+
+/* ---------------- Seat availability (recovery plans) ---------------- */
+function SeatCheck({ train, from, to, date, lang }: { train: string; from: string; to: string; date: string; lang: FogLang }) {
+  const p = panelStrings(lang);
+  const [cls, setCls] = useState('SL');
+  const [state, setState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
+  const [info, setInfo] = useState<any>(null);
+  const check = async () => {
+    setState('loading');
+    try {
+      const res = await fetch(`/api/seat-availability?train=${train}&from=${from}&to=${to}&date=${date}&class=${cls}&quota=GN`);
+      const body = await res.json();
+      if (!res.ok || !body.ok) throw new Error(body.error || 'unavailable');
+      setInfo(body); setState('ok');
+    } catch { setState('error'); }
+  };
+  return (
+    <span className="flex flex-wrap items-center gap-1.5 w-full">
+      <select value={cls} onChange={(e) => setCls(e.target.value)} aria-label={p.seats}
+        className="rounded-lg border border-[#1B3A5C]/25 bg-white px-2 py-1.5 text-[11px] font-bold text-[#0E2238]">
+        {['SL', '3A', '2A', '1A', '3E', 'CC', 'EC', '2S'].map((c) => <option key={c}>{c}</option>)}
+      </select>
+      <button type="button" onClick={() => void check()} disabled={state === 'loading'}
+        className="px-2.5 py-1.5 rounded-lg bg-[#1B3A5C] text-[#F8FAFC] text-[11px] font-bold hover:bg-[#0E2238] active:scale-[0.97] transition disabled:opacity-50">
+        {state === 'loading' ? p.loading : p.checkSeats}
+      </button>
+      {state === 'ok' && info?.classes?.map((c: any) => (
+        <span key={c.classCode} className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${c.status === 'AVAILABLE' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950'}`}>
+          {c.classCode}: {c.statusText}{typeof c.fare === 'number' ? ` · ₹${c.fare}` : ''}{typeof c.confirmationProbability === 'number' ? ` · ${c.confirmationProbability}% confirm` : ''}
+        </span>
+      ))}
+      {state === 'ok' && <span className="text-[10px] text-[#1B3A5C]/60">via {info.provider}{info.cached ? ' · cached' : ''}</span>}
+      {state === 'error' && (
+        <span className="text-[11px] text-[#1B3A5C]/80">{p.seatsUnavailable}{' '}
+          <a className="underline font-bold" href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noreferrer">{p.bookIrctc} ↗</a>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -751,6 +836,7 @@ export function ResultExtras({
         >
           <BellRing className="w-3.5 h-3.5" /> {watching ? t.watching : t.watch}
         </button>
+        <PushToggle result={result} lang={lang} />
         <button
           type="button"
           onClick={onToggleVoice}

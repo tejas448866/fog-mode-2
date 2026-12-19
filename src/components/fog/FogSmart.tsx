@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { CustomInterchangeResult } from '../../context/FogModeContext';
 import { stationName } from './stations';
-import { stringsFor, type FogLang } from './i18n';
+import { panelStrings, stringsFor, type FogLang } from './i18n';
 
 /* ------------------------------------------------------------------ */
 /* Heuristics — honest estimates, labelled as such in the UI           */
@@ -189,6 +189,7 @@ export function SmartPanel({
   speakText: (text: string) => void;
 }) {
   const t = stringsFor(lang);
+  const p = panelStrings(lang);
   const verdict = verdictOf(result);
   const [tab, setTab] = useState<'overview' | 'plan' | 'assistant' | 'share'>('overview');
   const [now, setNow] = useState(Date.now());
@@ -443,7 +444,7 @@ export function SmartPanel({
   ];
   const recoveryDoneCount = recoverySteps.filter((_, i) => recoveryStepsDone[i]).length;
 
-  // 8. AI Journey Recovery Assistant (rule-based on your live result)
+  // 8. {p.tabAssistant} — AI Journey Recovery (rule-based on your live result)
   const answerQuestion = (raw: string): string => {
     const q = raw.toLowerCase();
     const verdictWord = verdict === 'safe' ? 'Safe' : verdict === 'tight' ? 'Tight' : 'Likely missed';
@@ -501,10 +502,10 @@ export function SmartPanel({
   const gaugeColor = confidence.score >= 70 ? '#0F766E' : confidence.score >= 45 ? '#D97706' : '#E11D48';
 
   const tabs = [
-    { id: 'overview' as const, label: 'Confidence', icon: Gauge },
-    { id: 'plan' as const, label: 'Plans & What-If', icon: Route },
-    { id: 'assistant' as const, label: 'Assistant', icon: Bot },
-    { id: 'share' as const, label: 'Share & Offline', icon: Share2 }
+    { id: 'overview' as const, label: p.tabConfidence, icon: Gauge },
+    { id: 'plan' as const, label: p.tabPlans, icon: Route },
+    { id: 'assistant' as const, label: p.tabAssistant, icon: Bot },
+    { id: 'share' as const, label: p.tabShare, icon: Share2 }
   ];
 
   const selectCls = 'w-full rounded-lg bg-white border border-[#1B3A5C]/20 px-2.5 py-2 text-xs font-semibold text-[#0E2238]';
@@ -515,7 +516,7 @@ export function SmartPanel({
       <div className="aurora px-4 sm:px-5 pt-4 pb-3 border-b border-[#1B3A5C]/10">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display font-extrabold text-base text-[#0E2238] flex items-center gap-2">
-            <Sparkles className="w-4.5 h-4.5 text-[#D97706]" /> Smart Journey Protection
+            <Sparkles className="w-4.5 h-4.5 text-[#D97706]" /> {p.smartTitle}
           </h3>
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[10px] font-bold ${online ? 'bg-[#0D9488]/15 text-[#115E59]' : 'bg-rose-100 text-rose-800'}`}>
             {online ? <ShieldCheck className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
@@ -670,7 +671,7 @@ export function SmartPanel({
                 <div className="rounded-2xl bg-[#EEF2F7] border border-[#1B3A5C]/12 p-4 flex gap-3">
                   <Clock className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
                   <div className="text-xs text-[#1B3A5C] space-y-1">
-                    <div className="font-display font-bold text-sm text-[#0E2238]">Last Safe Departure Predictor</div>
+                    <div className="font-display font-bold text-sm text-[#0E2238]">{p.lastSafe}</div>
                     <p>
                       Latest safe arrival at {result.interchangeCode}: <strong className="text-[#0E2238]">{clockIST(lastSafe.latestArrival)} IST</strong>
                       {' '}(connection minus {walking.minutes} min walk + 5 min buffer).
@@ -829,7 +830,7 @@ export function SmartPanel({
             {/* Assistant chat */}
             <div>
               <h4 className="font-display font-bold text-sm text-[#0E2238] flex items-center gap-2">
-                <Bot className="w-4 h-4 text-[#0F766E]" /> AI Journey Recovery Assistant
+                <Bot className="w-4 h-4 text-[#0F766E]" /> {p.tabAssistant} — AI Journey Recovery
               </h4>
               <p className="text-[11px] text-[#1B3A5C]/65 mt-1">
                 Answers from your live result, walking/crowd estimates and generated plans. Rule-based on-device — no external AI service, nothing leaves your phone.
@@ -940,7 +941,7 @@ export function SmartPanel({
             <div className="rounded-2xl bg-[#EEF2F7] border border-[#1B3A5C]/12 p-4 flex gap-3">
               {online ? <CheckCircle2 className="w-5 h-5 text-[#0F766E] shrink-0" /> : <WifiOff className="w-5 h-5 text-rose-700 shrink-0" />}
               <div className="text-xs text-[#1B3A5C] space-y-1">
-                <div className="font-display font-bold text-sm text-[#0E2238]">Offline Journey Protection</div>
+                <div className="font-display font-bold text-sm text-[#0E2238]">{p.offline}</div>
                 <p>
                   This result is saved on your device{result.fetchedAt ? ` (live data from ${clockIST(new Date(result.fetchedAt).getTime())} IST)` : ''}.
                   FOG MODE can be installed as an app (browser menu → Add to Home screen); the shell and your last known verdict, platform and plan open without network, clearly labelled with how old they are. Live train data is never faked offline.

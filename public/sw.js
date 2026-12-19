@@ -1,5 +1,5 @@
 /* FOG MODE offline shell — versioned cache, network-first for pages/APIs. */
-const CACHE = 'fogmode-shell-v5';
+const CACHE = 'fogmode-shell-v6';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -52,6 +52,42 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => cached);
       return cached || network;
+    })
+  );
+});
+
+/* Background push (Web Push). Payload: { title, body, url } */
+self.addEventListener('push', (event) => {
+  let data = { title: 'FOG MODE update', body: 'Your journey status changed.', url: '/' };
+  try {
+    if (event.data) data = { ...data, ...event.data.json() };
+  } catch {
+    try { data.body = event.data.text(); } catch { /* keep default */ }
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: '/icon.svg',
+      badge: '/icon.svg',
+      tag: 'fogmode-journey',
+      renotify: true,
+      data: { url: data.url || '/' }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          client.navigate(url).catch(() => undefined);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(url);
     })
   );
 });

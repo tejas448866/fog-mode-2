@@ -199,3 +199,89 @@ export function saveLang(lang: FogLang) {
     /* ignore */
   }
 }
+
+/* Panel strings (Smart + Care + Push + Seats) — full HI/KN for headings,
+   tabs, buttons and key guidance. Long explanatory sentences in some
+   cards remain English-first; see report. */
+const PANEL = {
+  en: {
+    smartTitle: 'Smart Journey Protection', tabConfidence: 'Confidence', tabPlans: 'Plans & What-If',
+    tabAssistant: 'Assistant', tabShare: 'Share & Offline',
+    careTitle: 'Passenger Care', tabReports: 'Reports & Weather', tabStation: 'Station & Safety',
+    tabCare: 'Accessibility & Costs', tabCircle: 'Circle & Lost-Found',
+    reportsTitle: 'Passenger-Powered Live Reports', sharedReports: 'Shared live reports — visible to all passengers',
+    onDeviceReports: 'On-device only — Supabase not connected yet. Other passengers can’t see these.',
+    addReport: 'Add report', iSeeThis: 'I see this too', confirmed: 'Confirmed', noReports: 'No reports for this station yet. Be the first.',
+    weatherTitle: 'Weather Impact Intelligence', crowdTitle: 'Crowd-Aware Transfer',
+    platformIntel: 'Platform Change Intelligence', stationCompanion: 'Station Companion',
+    safeWaiting: 'Safe Waiting Assistant', accessibility: 'Accessibility Route Planner',
+    costGuardian: 'Journey Cost Guardian', trustedCircle: 'Trusted Passenger Circle',
+    lostFound: 'Smart Lost-and-Found', estimate: 'estimate', cheapest: 'Cheapest', fastest: 'Fastest',
+    copyComplaint: 'Copy complaint', copied: 'Copied!', saveReport: 'Save report',
+    addToCircle: 'Add to circle', progress: 'progress', delayed: 'delayed', arrived: 'arrived',
+    pushTitle: 'Background alerts', pushOn: 'Background alerts on', pushOff: 'Get alerts even when tab is closed',
+    pushNotConfigured: 'Push not configured yet — owner setup needed (Supabase + VAPID keys). Watch alerts still work while this tab is open.',
+    pushDenied: 'Notifications blocked in browser settings.', pushUnsupported: 'This browser doesn’t support web push. On iPhone, install FOG MODE to Home Screen first.',
+    seats: 'Seat availability', checkSeats: 'Check seats', seatsUnavailable: 'Seat availability not available from provider right now.',
+    bookIrctc: 'Check/book on IRCTC', loading: 'Loading…', nightMode: 'Night mode',
+    confidence: 'Connection Confidence', walking: 'Station Walking-Time', whatIf: 'What-If Simulator',
+    lastSafe: 'Last Safe Departure', altRoutes: 'Alternative Route Generator', recoveryMode: 'Automatic Recovery Mode',
+    emergencyShare: 'Emergency Journey Sharing', offline: 'Offline Journey Protection',
+    generatePlans: 'Generate plans', askAssistant: 'Ask the recovery assistant…', send: 'Send'
+  },
+  hi: {
+    smartTitle: 'स्मार्ट यात्रा सुरक्षा', tabConfidence: 'विश्वास स्कोर', tabPlans: 'योजनाएँ और What-If',
+    tabAssistant: 'सहायक', tabShare: 'शेयर और ऑफ़लाइन',
+    careTitle: 'यात्री देखभाल', tabReports: 'रिपोर्ट और मौसम', tabStation: 'स्टेशन और सुरक्षा',
+    tabCare: 'सुलभता और लागत', tabCircle: 'विश्वसनीय सर्कल और खोया-पाया',
+    reportsTitle: 'यात्री लाइव रिपोर्ट', sharedReports: 'साझा लाइव रिपोर्ट — सभी यात्रियों को दिखती हैं',
+    onDeviceReports: 'केवल इस डिवाइस पर — Supabase अभी जुड़ा नहीं है। अन्य यात्री ये नहीं देख सकते।',
+    addReport: 'रिपोर्ट जोड़ें', iSeeThis: 'मुझे भी दिख रहा है', confirmed: 'पुष्टि हो गई', noReports: 'इस स्टेशन के लिए अभी कोई रिपोर्ट नहीं। पहले बनें।',
+    weatherTitle: 'मौसम प्रभाव जानकारी', crowdTitle: 'भीड़-जागरूक ट्रांसफर',
+    platformIntel: 'प्लेटफ़ॉर्म बदलाव जानकारी', stationCompanion: 'स्टेशन साथी',
+    safeWaiting: 'सुरक्षित प्रतीक्षा सहायक', accessibility: 'सुलभता रूट योजनाकार',
+    costGuardian: 'यात्रा लागत संरक्षक', trustedCircle: 'विश्वसनीय यात्री सर्कल',
+    lostFound: 'स्मार्ट खोया-पाया', estimate: 'अनुमान', cheapest: 'सबसे सस्ता', fastest: 'सबसे तेज़',
+    copyComplaint: 'शिकायत कॉपी करें', copied: 'कॉपी हो गया!', saveReport: 'रिपोर्ट सहेजें',
+    addToCircle: 'सर्कल में जोड़ें', progress: 'प्रगति', delayed: 'देरी', arrived: 'पहुँच गया',
+    pushTitle: 'बैकग्राउंड अलर्ट', pushOn: 'बैकग्राउंड अलर्ट चालू', pushOff: 'टैब बंद होने पर भी अलर्ट पाएँ',
+    pushNotConfigured: 'पुश अभी कॉन्फ़िगर नहीं है — मालिक सेटअप आवश्यक है (Supabase + VAPID कुंजियाँ)। टैब खुला रहने पर वॉच अलर्ट काम करते हैं।',
+    pushDenied: 'ब्राउज़र सेटिंग में नोटिफ़िकेशन बंद हैं।', pushUnsupported: 'यह ब्राउज़र वेब पुश समर्थित नहीं करता। iPhone पर पहले FOG MODE को Home Screen पर इंस्टॉल करें।',
+    seats: 'सीट उपलब्धता', checkSeats: 'सीट जाँचें', seatsUnavailable: 'प्रदाता से अभी सीट उपलब्धता नहीं मिल रही।',
+    bookIrctc: 'IRCTC पर जाँचें/बुक करें', loading: 'लोड हो रहा है…', nightMode: 'रात मोड',
+    confidence: 'कनेक्शन विश्वास', walking: 'स्टेशन चलने का समय', whatIf: 'What-If सिम्युलेटर',
+    lastSafe: 'अंतिम सुरक्षित प्रस्थान', altRoutes: 'वैकल्पिक रूट जनरेटर', recoveryMode: 'स्वचालित रिकवरी मोड',
+    emergencyShare: 'आपातकालीन यात्रा शेयरिंग', offline: 'ऑफ़लाइन यात्रा सुरक्षा',
+    generatePlans: 'योजनाएँ बनाएँ', askAssistant: 'रिकवरी सहायक से पूछें…', send: 'भेजें'
+  },
+  kn: {
+    smartTitle: 'ಸ್ಮಾರ್ಟ್ ಪ್ರಯಾಣ ರಕ್ಷಣೆ', tabConfidence: 'ವಿಶ್ವಾಸ ಅಂಕ', tabPlans: 'ಯೋಜನೆಗಳು ಮತ್ತು What-If',
+    tabAssistant: 'ಸಹಾಯಕ', tabShare: 'ಹಂಚಿಕೆ ಮತ್ತು ಆಫ್‌ಲೈನ್',
+    careTitle: 'ಪ್ರಯಾಣಿಕ ಆರೈಕೆ', tabReports: 'ವರದಿಗಳು ಮತ್ತು ಹವಾಮಾನ', tabStation: 'ನಿಲ್ದಾಣ ಮತ್ತು ಸುರಕ್ಷತೆ',
+    tabCare: 'ಪ್ರವೇಶಸಾಧ್ಯತೆ ಮತ್ತು ವೆಚ್ಚ', tabCircle: 'ವಿಶ್ವಾಸಾರ್ಹ ವೃತ್ತ ಮತ್ತು ಕಳೆದುಹೋದ-ಸಿಕ್ಕಿದ',
+    reportsTitle: 'ಪ್ರಯಾಣಿಕ ಲೈವ್ ವರದಿಗಳು', sharedReports: 'ಹಂಚಿದ ಲೈವ್ ವರದಿಗಳು — ಎಲ್ಲಾ ಪ್ರಯಾಣಿಕರಿಗೆ ಕಾಣಿಸುತ್ತವೆ',
+    onDeviceReports: 'ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ — Supabase ಇನ್ನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ. ಇತರ ಪ್ರಯಾಣಿಕರು ಇವುಗಳನ್ನು ನೋಡಲಾಗುವುದಿಲ್ಲ.',
+    addReport: 'ವರದಿ ಸೇರಿಸಿ', iSeeThis: 'ನನಗೂ ಕಾಣಿಸುತ್ತಿದೆ', confirmed: 'ದೃಢಪಟ್ಟಿದೆ', noReports: 'ಈ ನಿಲ್ದಾಣಕ್ಕೆ ಇನ್ನೂ ವರದಿಗಳಿಲ್ಲ. ಮೊದಲಿಗರಾಗಿ.',
+    weatherTitle: 'ಹವಾಮಾನ ಪ್ರಭಾವ ಮಾಹಿತಿ', crowdTitle: 'ಜನಸಂದಣಿ-ಅರಿವಿನ ವರ್ಗಾವಣೆ',
+    platformIntel: 'ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬದಲಾವಣೆ ಮಾಹಿತಿ', stationCompanion: 'ನಿಲ್ದಾಣ ಸಹಚರ',
+    safeWaiting: 'ಸುರಕ್ಷಿತ ಕಾಯುವ ಸಹಾಯಕ', accessibility: 'ಪ್ರವೇಶಸಾಧ್ಯತೆ ಮಾರ್ಗ ಯೋಜಕ',
+    costGuardian: 'ಪ್ರಯಾಣ ವೆಚ್ಚ ರಕ್ಷಕ', trustedCircle: 'ವಿಶ್ವಾಸಾರ್ಹ ಪ್ರಯಾಣಿಕ ವೃತ್ತ',
+    lostFound: 'ಸ್ಮಾರ್ಟ್ ಕಳೆದುಹೋದ-ಸಿಕ್ಕಿದ', estimate: 'ಅಂದಾಜು', cheapest: 'ಅತ್ಯಂತ ಅಗ್ಗ', fastest: 'ಅತ್ಯಂತ ವೇಗ',
+    copyComplaint: 'ದೂರು ನಕಲಿಸಿ', copied: 'ನಕಲಾಗಿದೆ!', saveReport: 'ವರದಿ ಉಳಿಸಿ',
+    addToCircle: 'ವೃತ್ತಕ್ಕೆ ಸೇರಿಸಿ', progress: 'ಪ್ರಗತಿ', delayed: 'ವಿಳಂಬ', arrived: 'ತಲುಪಿದೆ',
+    pushTitle: 'ಹಿನ್ನೆಲೆ ಎಚ್ಚರಿಕೆಗಳು', pushOn: 'ಹಿನ್ನೆಲೆ ಎಚ್ಚರಿಕೆಗಳು ಆನ್', pushOff: 'ಟ್ಯಾಬ್ ಮುಚ್ಚಿದ್ದರೂ ಎಚ್ಚರಿಕೆ ಪಡೆಯಿರಿ',
+    pushNotConfigured: 'ಪುಶ್ ಇನ್ನೂ ಕಾನ್ಫಿಗರ್ ಆಗಿಲ್ಲ — ಮಾಲೀಕ ಸೆಟಪ್ ಬೇಕು (Supabase + VAPID ಕೀಗಳು). ಟ್ಯಾಬ್ ತೆರೆದಿದ್ದಾಗ ವಾಚ್ ಎಚ್ಚರಿಕೆಗಳು ಕೆಲಸ ಮಾಡುತ್ತವೆ.',
+    pushDenied: 'ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅಧಿಸೂಚನೆಗಳು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ.', pushUnsupported: 'ಈ ಬ್ರೌಸರ್ ವೆಬ್ ಪುಶ್ ಬೆಂಬಲಿಸುವುದಿಲ್ಲ. iPhone ನಲ್ಲಿ ಮೊದಲು FOG MODE ಅನ್ನು Home Screen ಗೆ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ.',
+    seats: 'ಸೀಟು ಲಭ್ಯತೆ', checkSeats: 'ಸೀಟು ಪರಿಶೀಲಿಸಿ', seatsUnavailable: 'ಪೂರೈಕೆದಾರರಿಂದ ಈಗ ಸೀಟು ಲಭ್ಯತೆ ಸಿಗುತ್ತಿಲ್ಲ.',
+    bookIrctc: 'IRCTC ಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ/ಬುಕ್ ಮಾಡಿ', loading: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ…', nightMode: 'ರಾತ್ರಿ ಮೋಡ್',
+    confidence: 'ಕನೆಕ್ಷನ್ ವಿಶ್ವಾಸ', walking: 'ನಿಲ್ದಾಣ ನಡಿಗೆ ಸಮಯ', whatIf: 'What-If ಸಿಮ್ಯುಲೇಟರ್',
+    lastSafe: 'ಕೊನೆಯ ಸುರಕ್ಷಿತ ನಿರ್ಗಮನ', altRoutes: 'ಪರ್ಯಾಯ ಮಾರ್ಗ ಜನರೇಟರ್', recoveryMode: 'ಸ್ವಯಂಚಾಲಿತ ಚೇತರಿಕೆ ಮೋಡ್',
+    emergencyShare: 'ತುರ್ತು ಪ್ರಯಾಣ ಹಂಚಿಕೆ', offline: 'ಆಫ್‌ಲೈನ್ ಪ್ರಯಾಣ ರಕ್ಷಣೆ',
+    generatePlans: 'ಯೋಜನೆಗಳನ್ನು ರಚಿಸಿ', askAssistant: 'ಚೇತರಿಕೆ ಸಹಾಯಕನನ್ನು ಕೇಳಿ…', send: 'ಕಳುಹಿಸಿ'
+  }
+} as const;
+
+export type PanelStrings = (typeof PANEL)['en'];
+export function panelStrings(lang: FogLang): PanelStrings {
+  return PANEL[lang] as PanelStrings;
+}
