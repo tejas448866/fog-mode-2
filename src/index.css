@@ -1,0 +1,250 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Railway-night ink + signal amber + teal on cool mist */
+  --color-linen-50: #F8FAFC;
+  --color-linen-100: #EEF2F7;
+  --color-linen-200: #D7E1EE;
+  --color-walnut-950: #081627;
+  --color-walnut-900: #0E2238;
+  --color-walnut-800: #1B3A5C;
+  --color-walnut-700: #2E5078;
+  --color-sage-400: #2DD4BF;
+  --color-sage-500: #0D9488;
+  --color-sage-600: #0F766E;
+  --color-amber-400: #F59E0B;
+  --color-amber-500: #D97706;
+  --color-amber-600: #B45309;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #EEF2F7;
+    color: #0E2238;
+  }
+  body {
+    font-family: var(--font-sans);
+    background:
+      radial-gradient(1100px 520px at 85% -10%, rgba(45, 212, 191, 0.16), transparent 60%),
+      radial-gradient(900px 480px at -10% 0%, rgba(245, 158, 11, 0.14), transparent 55%),
+      linear-gradient(180deg, #F2F6FB 0%, #EEF2F7 40%, #E9EFF7 100%);
+    background-attachment: fixed;
+    color: #0E2238;
+    overflow-x: hidden;
+  }
+  ::selection { background: rgba(217, 119, 6, 0.28); }
+}
+
+.font-display { font-family: var(--font-display); }
+.font-serif-editorial { font-family: var(--font-serif); }
+.font-mono { font-family: var(--font-mono); }
+
+.glass-panel {
+  background: linear-gradient(150deg, rgba(255,255,255,0.92) 0%, rgba(238,242,247,0.85) 100%);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  border: 1px solid rgba(27, 58, 92, 0.14);
+  box-shadow: 0 24px 50px -24px rgba(14, 34, 56, 0.28), inset 0 1px 0 rgba(255,255,255,0.95);
+}
+.glass-subtle {
+  background: rgba(248, 250, 252, 0.8);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  border: 1px solid rgba(27, 58, 92, 0.11);
+  box-shadow: 0 10px 26px -16px rgba(14, 34, 56, 0.22);
+}
+
+.aurora { position: relative; isolation: isolate; }
+.aurora::before {
+  content: "";
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(720px 340px at 18% 0%, rgba(45,212,191,0.28), transparent 62%),
+    radial-gradient(680px 320px at 88% 8%, rgba(245,158,11,0.26), transparent 60%),
+    radial-gradient(560px 300px at 55% 110%, rgba(56,130,246,0.18), transparent 62%);
+  animation: auroraShift 14s ease-in-out infinite alternate;
+}
+@keyframes auroraShift {
+  from { transform: translate3d(-1.5%, 0, 0) scale(1); opacity: 0.85; }
+  to { transform: translate3d(1.5%, -1%, 0) scale(1.04); opacity: 1; }
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise-in { animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rise-in-1 { animation-delay: 0.06s; }
+.rise-in-2 { animation-delay: 0.12s; }
+.rise-in-3 { animation-delay: 0.18s; }
+
+@keyframes tabFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tab-fade { animation: tabFade 0.32s ease both; }
+
+.lift { transition: transform 0.25s cubic-bezier(0.22,1,0.36,1), box-shadow 0.25s ease, border-color 0.25s ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -20px rgba(14,34,56,0.35); }
+.lift:active { transform: translateY(0); }
+
+@keyframes dashFlow { to { stroke-dashoffset: -28; } }
+.route-flow { stroke-dasharray: 7 7; animation: dashFlow 1.6s linear infinite; }
+
+@keyframes railPulse {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.8); opacity: 0.15; }
+}
+.animate-rail-pulse { animation: railPulse 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+@keyframes mistDrift {
+  0%, 100% { transform: translate3d(0,0,0); }
+  50% { transform: translate3d(16px,-6px,0); }
+}
+.animate-mist-drift { animation: mistDrift 11s ease-in-out infinite; }
+
+.gauge-arc { transition: stroke-dashoffset 1s cubic-bezier(0.22,1,0.36,1), stroke 0.4s ease; }
+
+input[type="range"].fog-range {
+  -webkit-appearance: none; appearance: none;
+  height: 6px; border-radius: 999px;
+  background: linear-gradient(90deg, #0D9488, #F59E0B);
+  outline: none;
+}
+input[type="range"].fog-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 20px; height: 20px; border-radius: 999px;
+  background: #0E2238; border: 3px solid #F8FAFC;
+  box-shadow: 0 4px 12px rgba(14,34,56,0.35); cursor: pointer;
+}
+input[type="range"].fog-range::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 999px;
+  background: #0E2238; border: 3px solid #F8FAFC;
+  box-shadow: 0 4px 12px rgba(14,34,56,0.35); cursor: pointer;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #DCE6F2; }
+::-webkit-scrollbar-thumb { background: rgba(27,58,92,0.32); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #1B3A5C; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Real map (Leaflet) scoped styling ---- */
+.fog-realmap .leaflet-container {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #EEF2F7;
+  z-index: 0;
+  outline: none;
+}
+.fog-realmap .leaflet-pane,
+.fog-realmap .leaflet-top,
+.fog-realmap .leaflet-bottom { z-index: 400; }
+.fog-realmap .leaflet-popup-pane { z-index: 700; }
+.fog-realmap .leaflet-control-zoom { border: 1px solid rgba(27,58,92,.25); box-shadow: 0 4px 14px rgba(14,34,56,.18); border-radius: 10px; overflow: hidden; }
+.fog-realmap .leaflet-control-zoom a { color: #0E2238; background: rgba(255,255,255,.96); width: 30px; height: 30px; line-height: 30px; }
+.fog-realmap .leaflet-control-attribution { font-size: 9px; background: rgba(255,255,255,.82); color: rgba(27,58,92,.75); padding: 1px 5px; }
+.fog-realmap .leaflet-control-attribution a { color: #1B3A5C; }
+.fog-map-divicon { background: transparent; border: none; }
+.fog-map-marker { position: relative; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: auto; }
+.fog-map-marker-dot {
+  width: 11px; height: 11px; border-radius: 999px; display: block;
+  background: #F8FAFC; border: 2.5px solid #1B3A5C;
+  box-shadow: 0 1px 5px rgba(14,34,56,.45);
+}
+.fog-map-marker--origin .fog-map-marker-dot,
+.fog-map-marker--destination .fog-map-marker-dot { width: 15px; height: 15px; background: #0E2238; border-color: #F8FAFC; box-shadow: 0 0 0 2px #0E2238, 0 2px 7px rgba(14,34,56,.5); }
+.fog-map-marker--interchange .fog-map-marker-dot { width: 17px; height: 17px; background: #F59E0B; border-color: #FFFBEB; box-shadow: 0 0 0 2.5px #B45309, 0 2px 8px rgba(146,64,14,.55); }
+.fog-map-marker--current .fog-map-marker-dot { background: #0D9488; border-color: #F8FAFC; }
+.fog-map-marker.is-passed .fog-map-marker-dot { background: #0D9488; border-color: #115E59; }
+.fog-map-marker-label {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  background: rgba(14,34,56,.92); color: #F8FAFC; font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 800; letter-spacing: .04em;
+  padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(14,34,56,.35);
+}
+.fog-map-marker--interchange .fog-map-marker-label { background: #B45309; bottom: 15px; }
+.fog-map-train { position: relative; transform: translate(-50%, -50%); pointer-events: auto; }
+.fog-map-train-pulse {
+  position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; border-radius: 999px;
+  transform: translate(-50%, -50%); background: rgba(217,119,6,.35);
+  animation: fogMapPulse 2.2s ease-out infinite;
+}
+@keyframes fogMapPulse {
+  0% { transform: translate(-50%,-50%) scale(.45); opacity: .9; }
+  70% { transform: translate(-50%,-50%) scale(1.25); opacity: 0; }
+  100% { transform: translate(-50%,-50%) scale(1.25); opacity: 0; }
+}
+.fog-map-train-badge {
+  position: relative; display: inline-block; white-space: nowrap;
+  background: #0E2238; color: #FDE68A; border: 1.5px solid #D97706;
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 800;
+  padding: 3px 9px; border-radius: 999px; box-shadow: 0 3px 10px rgba(14,34,56,.45);
+  transform: translateY(-16px);
+}
+.fog-map-popup { font-size: 12px; color: #1B3A5C; line-height: 1.55; }
+.fog-map-popup-title { font-weight: 800; color: #0E2238; margin-bottom: 3px; }
+.fog-map-popup a { display: inline-block; margin-top: 6px; font-weight: 700; color: #0F766E; text-decoration: none; }
+.fog-map-popup a:hover { text-decoration: underline; }
+.fog-realmap .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 10px 28px rgba(14,34,56,.28); }
+.fog-realmap .leaflet-popup-content { margin: 12px 14px; }
+
+/* ---- Polish: glassmorphism, skeletons, micro-animations ---- */
+.glass-card{
+  background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(238,242,247,.62));
+  backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:0 20px 44px -22px rgba(14,34,56,.35),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(27,58,92,.08);
+}
+.glass-chip{
+  background:rgba(255,255,255,.72);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);
+  border:1px solid rgba(255,255,255,.7);box-shadow:0 6px 18px -8px rgba(14,34,56,.4),inset 0 1px 0 rgba(255,255,255,.9);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass-card,.glass-chip,.glass-panel,.glass-subtle{background:#F8FAFC}
+}
+@media (max-width:640px){.glass-card{backdrop-filter:blur(9px) saturate(1.25);-webkit-backdrop-filter:blur(9px) saturate(1.25)}}
+
+.fog-skeleton{position:relative;overflow:hidden;background:linear-gradient(100deg,#DCE6F2 40%,#EEF2F7 50%,#DCE6F2 60%);background-size:200% 100%;animation:fogShimmer 1.4s ease-in-out infinite}
+@keyframes fogShimmer{from{background-position:120% 0}to{background-position:-80% 0}}
+
+button,a,[role="tab"]{transition:transform .18s cubic-bezier(.22,1,.36,1),background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .22s ease,opacity .2s ease}
+button:not(:disabled):hover{transform:translateY(-1px)}
+button:not(:disabled):active,.micro-press:active{transform:translateY(0) scale(.97)}
+.fog-realmap button:hover,.fog-realmap button:active{transform:none}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:#0D9488!important;box-shadow:0 0 0 3px rgba(45,212,191,.35)}
+input[type="checkbox"]{transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+input[type="checkbox"]:active{transform:scale(1.25)}
+details>summary{transition:color .2s ease}
+details[open]>*:not(summary){animation:tabFade .28s ease both}
+.lift:hover{box-shadow:0 20px 40px -20px rgba(14,34,56,.4),0 0 0 1px rgba(45,212,191,.25),inset 0 1px 0 rgba(255,255,255,.95)}
+
+@keyframes popIn{0%{opacity:0;transform:scale(.86) translateY(4px)}70%{transform:scale(1.04)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.pop-in{animation:popIn .34s cubic-bezier(.22,1,.36,1) both}
+.result-reveal>*{animation:riseIn .5s cubic-bezier(.22,1,.36,1) both}
+.result-reveal>*:nth-child(2){animation-delay:.07s}
+.result-reveal>*:nth-child(3){animation-delay:.14s}
+.result-reveal>*:nth-child(4){animation-delay:.21s}
+.tick-num{font-variant-numeric:tabular-nums;transition:color .3s ease}
+.verdict-glass{backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);box-shadow:0 18px 40px -22px rgba(14,34,56,.4),inset 0 1px 0 rgba(255,255,255,.75)}
+
+/* Map label offsets: destination label below dot, train chips offset sideways */
+.fog-map-marker-label--below{bottom:auto;top:13px}
+.fog-map-train-badge--right{transform:translate(14px,-22px)}
+.fog-map-train-badge--left{transform:translate(calc(-100% - 14px),-22px)}
+.fog-realmap .leaflet-tile{filter:saturate(.92) contrast(1.02)}
