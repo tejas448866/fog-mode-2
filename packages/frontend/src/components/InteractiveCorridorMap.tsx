@@ -7,10 +7,10 @@ import {
 import { MapPin, Navigation } from 'lucide-react';
 
 const RISK_STROKE: Record<RiskLevel, string> = {
-  GREEN: '#10B981',
-  YELLOW: '#F59E0B',
-  ORANGE: '#F97316',
-  RED: '#F43F5E',
+  GREEN: '#6B8C52',
+  YELLOW: '#D5851F',
+  ORANGE: '#C86428',
+  RED: '#B83B3B',
 };
 
 export function InteractiveCorridorMap({
@@ -46,23 +46,23 @@ export function InteractiveCorridorMap({
     <div className="glass-panel rounded-2xl p-5 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2">
-          <Navigation className="w-4 h-4 text-cyan-400" />
-          <h3 className="font-display font-semibold text-sm tracking-wide text-slate-100">
-            LIVE CORRIDOR & INTERCHANGE TELEMETRY MAP
+          <Navigation className="w-4 h-4 text-[#6B8C52]" />
+          <h3 className="font-display font-semibold text-sm tracking-wide text-[#3B2619]">
+            LIVE CORRIDOR &amp; INTERCHANGE TELEMETRY MAP
           </h3>
         </div>
-        <div className="flex items-center gap-4 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-[#5A3E2B]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" /> Safe
+            <span className="w-2.5 h-2.5 rounded-full bg-[#6B8C52]" /> Safe
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> At Risk
+            <span className="w-2.5 h-2.5 rounded-full bg-[#D5851F]" /> At Risk
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Critical / Missed
+            <span className="w-2.5 h-2.5 rounded-full bg-[#B83B3B]" /> Critical / Missed
           </span>
           {location?.consentGranted && location.nearestStationCode && (
-            <span className="inline-flex items-center gap-1 text-cyan-300 font-medium">
+            <span className="inline-flex items-center gap-1 text-[#567540] font-semibold">
               <MapPin className="w-3.5 h-3.5" />
               You: {location.distanceToStationMeters ?? '—'}m from {location.nearestStationCode}
             </span>
@@ -73,17 +73,13 @@ export function InteractiveCorridorMap({
       <div className="w-full overflow-x-auto">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[600px] h-52">
           <defs>
-            <linearGradient id="railTrackGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.95" />
-            </linearGradient>
-            <pattern id="gridDots" width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1" fill="rgba(148,163,184,0.14)" />
+            <pattern id="warmGridDots" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="rgba(90,62,43,0.14)" />
             </pattern>
           </defs>
 
-          <rect width={width} height={height} rx="14" fill="#070D1B" />
-          <rect width={width} height={height} rx="14" fill="url(#gridDots)" />
+          <rect width={width} height={height} rx="14" fill="#F4F0E8" stroke="#E5DDD0" />
+          <rect width={width} height={height} rx="14" fill="url(#warmGridDots)" />
 
           {/* Connecting Track Legs */}
           {legs.map((leg, i) => {
@@ -97,8 +93,8 @@ export function InteractiveCorridorMap({
             const strokeColor = risk
               ? RISK_STROKE[risk.riskLevel]
               : st?.runningState === 'CANCELLED'
-                ? '#F43F5E'
-                : '#38BDF8';
+                ? '#B83B3B'
+                : '#6B8C52';
 
             const progress = Math.max(0.08, Math.min(0.92, (st?.progressPercent ?? 40) / 100));
             const trainX = x1 + (x2 - x1) * progress;
@@ -106,12 +102,12 @@ export function InteractiveCorridorMap({
 
             return (
               <g key={leg.legId}>
-                {/* Track glow */}
+                {/* Soft track glow */}
                 <path
                   d={`M ${x1} ${y} Q ${midX} ${(y + yNext) / 2 - 34} ${x2} ${yNext}`}
                   fill="none"
                   stroke={strokeColor}
-                  strokeOpacity="0.22"
+                  strokeOpacity="0.2"
                   strokeWidth="10"
                 />
                 {/* Main trajectory arc */}
@@ -119,9 +115,21 @@ export function InteractiveCorridorMap({
                   d={`M ${x1} ${y} Q ${midX} ${(y + yNext) / 2 - 34} ${x2} ${yNext}`}
                   fill="none"
                   stroke={strokeColor}
-                  strokeWidth="3"
+                  strokeWidth="3.2"
                   strokeDasharray={st?.runningState === 'CANCELLED' ? '6 6' : undefined}
                 />
+                {/* Subtle animated telemetry flow */}
+                {st?.runningState !== 'CANCELLED' && (
+                  <path
+                    d={`M ${x1} ${y} Q ${midX} ${(y + yNext) / 2 - 34} ${x2} ${yNext}`}
+                    fill="none"
+                    stroke="#FFFDF9"
+                    strokeOpacity="0.85"
+                    strokeWidth="1.6"
+                    strokeDasharray="6 26"
+                    className="animate-dash-flow"
+                  />
+                )}
 
                 {/* Train label pill */}
                 <g transform={`translate(${midX}, ${(y + yNext) / 2 - 42})`}>
@@ -131,16 +139,17 @@ export function InteractiveCorridorMap({
                     width="108"
                     height="24"
                     rx="12"
-                    fill="#0F1A2E"
+                    fill="#3B2619"
                     stroke={strokeColor}
                     strokeWidth="1.2"
                   />
                   <text
                     textAnchor="middle"
                     y="2"
-                    fill="#E2E8F0"
+                    fill="#FAF7F2"
                     fontSize="10.5"
                     fontFamily="JetBrains Mono, monospace"
+                    fontWeight="600"
                   >
                     {leg.trainNumber} {st?.delayMinutes ? `+${st.delayMinutes}m` : 'ON TIME'}
                   </text>
@@ -149,8 +158,8 @@ export function InteractiveCorridorMap({
                 {/* Live train marker */}
                 {st?.runningState !== 'CANCELLED' && (
                   <g transform={`translate(${trainX}, ${trainY})`}>
-                    <circle r="9" fill={strokeColor} fillOpacity="0.25" className="animate-rail-pulse" />
-                    <circle r="4.5" fill="#22D3EE" stroke="#050914" strokeWidth="1.5" />
+                    <circle r="10" fill={strokeColor} fillOpacity="0.28" className="animate-rail-pulse" />
+                    <circle r="4.5" fill="#D5851F" stroke="#FAF7F2" strokeWidth="1.5" />
                   </g>
                 )}
               </g>
@@ -165,23 +174,34 @@ export function InteractiveCorridorMap({
             const assocRisk = isInterchange
               ? snapshot.riskAssessments.find((r) => r.connectionIndex === idx - 1)
               : undefined;
-            const ringColor = assocRisk ? RISK_STROKE[assocRisk.riskLevel] : '#38BDF8';
+            const ringColor = assocRisk ? RISK_STROKE[assocRisk.riskLevel] : '#462E1F';
 
             return (
               <g key={`${node.code}_${idx}`} transform={`translate(${x}, ${y})`}>
-                <circle r={isInterchange ? 15 : 12} fill="#0A1120" stroke={ringColor} strokeWidth="2.5" />
+                {isInterchange && assocRisk && assocRisk.riskLevel !== 'GREEN' && (
+                  <circle
+                    r="23"
+                    fill="none"
+                    stroke={ringColor}
+                    strokeOpacity="0.5"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 4"
+                    className="animate-rail-pulse"
+                  />
+                )}
+                <circle r={isInterchange ? 15 : 12} fill="#FFFDF9" stroke={ringColor} strokeWidth="2.8" />
                 <circle r="4.5" fill={ringColor} />
                 <text
                   y="32"
                   textAnchor="middle"
-                  fill="#F8FAFC"
+                  fill="#3B2619"
                   fontSize="13"
                   fontWeight="700"
                   fontFamily="Space Grotesk, sans-serif"
                 >
                   {node.code}
                 </text>
-                <text y="48" textAnchor="middle" fill="#94A3B8" fontSize="10">
+                <text y="48" textAnchor="middle" fill="#765B47" fontSize="10">
                   {node.name.length > 20 ? `${node.name.slice(0, 18)}…` : node.name}
                 </text>
                 {isInterchange && assocRisk && (
@@ -191,7 +211,7 @@ export function InteractiveCorridorMap({
                     fill={ringColor}
                     fontSize="10"
                     fontFamily="JetBrains Mono, monospace"
-                    fontWeight="600"
+                    fontWeight="700"
                   >
                     {assocRisk.availableConnectionMinutes}m conn / {assocRisk.requiredTransferMinutes}m walk
                   </text>

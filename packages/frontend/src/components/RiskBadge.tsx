@@ -11,22 +11,22 @@ export function RiskBadge({
 }) {
   const styles: Record<RiskLevel, { bg: string; label: string; icon: React.ReactNode }> = {
     GREEN: {
-      bg: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+      bg: 'bg-[#EBF2E4] text-[#465F33] border-[#6B8C52]/40',
       label: 'GREEN • SAFE',
       icon: <CheckCircle2 className="w-3.5 h-3.5" />,
     },
     YELLOW: {
-      bg: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+      bg: 'bg-[#FBF0DD] text-[#9B5A0E] border-[#D5851F]/45',
       label: 'YELLOW • AT RISK',
       icon: <AlertTriangle className="w-3.5 h-3.5" />,
     },
     ORANGE: {
-      bg: 'bg-orange-500/15 text-orange-300 border-orange-500/40',
+      bg: 'bg-[#FBEAE0] text-[#9A3F16] border-[#C86428]/45',
       label: 'ORANGE • HIGH RISK',
       icon: <ShieldAlert className="w-3.5 h-3.5" />,
     },
     RED: {
-      bg: 'bg-rose-500/15 text-rose-300 border-rose-500/45',
+      bg: 'bg-[#FBEAEA] text-[#8E2626] border-[#B83B3B]/45',
       label: 'RED • LIKELY MISSED',
       icon: <XOctagon className="w-3.5 h-3.5" />,
     },
@@ -59,17 +59,17 @@ export function DataSourceBadge({
 }) {
   const effective: DataSourceType = offlineOverride ? 'CACHED' : source;
   const styles: Record<DataSourceType, string> = {
-    LIVE: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
-    DELAYED: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-    ESTIMATED: 'bg-blue-500/15 text-blue-300 border-blue-500/35',
-    CACHED: 'bg-slate-600/25 text-slate-300 border-slate-500/40',
-    SIMULATED: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35',
-    UNAVAILABLE: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+    LIVE: 'bg-[#EBF2E4] text-[#465F33] border-[#6B8C52]/40',
+    DELAYED: 'bg-[#FBF0DD] text-[#9B5A0E] border-[#D5851F]/40',
+    ESTIMATED: 'bg-[#F4F0E8] text-[#5A3E2B] border-[#CFC3B1]',
+    CACHED: 'bg-[#EAE2D5] text-[#5A3E2B] border-[#CFC3B1]',
+    SIMULATED: 'bg-[#F2ECE1] text-[#6B4E35] border-[#BFA992]',
+    UNAVAILABLE: 'bg-[#FBEAEA] text-[#8E2626] border-[#B83B3B]/40',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-mono uppercase tracking-wider ${styles[effective]}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-mono uppercase tracking-wider font-semibold ${styles[effective]}`}
     >
       <Radio className="w-2.5 h-2.5" />
       {offlineOverride ? 'OFFLINE CACHED' : effective}
@@ -79,14 +79,14 @@ export function DataSourceBadge({
 
 export function ConfidenceBadge({ level }: { level: ConfidenceLevel }) {
   const styles: Record<ConfidenceLevel, string> = {
-    HIGH: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30',
-    MEDIUM: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30',
-    LOW: 'text-amber-300 bg-amber-500/10 border-amber-500/30',
-    UNCERTAIN: 'text-rose-300 bg-rose-500/10 border-rose-500/30',
+    HIGH: 'text-[#465F33] bg-[#EBF2E4] border-[#6B8C52]/35',
+    MEDIUM: 'text-[#5A3E2B] bg-[#F4F0E8] border-[#CFC3B1]',
+    LOW: 'text-[#9B5A0E] bg-[#FBF0DD] border-[#D5851F]/40',
+    UNCERTAIN: 'text-[#8E2626] bg-[#FBEAEA] border-[#B83B3B]/40',
   };
 
   return (
-    <span className={`px-2 py-0.5 rounded border text-[11px] font-mono ${styles[level]}`}>
+    <span className={`px-2 py-0.5 rounded border text-[11px] font-mono font-semibold ${styles[level]}`}>
       Confidence: {level}
     </span>
   );

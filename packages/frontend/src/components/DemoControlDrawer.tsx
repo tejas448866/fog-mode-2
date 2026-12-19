@@ -52,22 +52,22 @@ export function DemoControlDrawer() {
   };
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#080F1E]/95 border-l border-cyan-500/25 backdrop-blur-xl shadow-2xl flex flex-col">
-      <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+    <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#FAF7F2]/95 border-l border-[#CFC3B1] backdrop-blur-xl shadow-[-18px_0_48px_-18px_rgba(59,38,25,0.28)] flex flex-col">
+      <div className="p-5 border-b border-[#DDD3C4] bg-[#F4F0E8] flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-cyan-400" />
-            <h2 className="font-display font-bold text-base text-white">
+            <Sliders className="w-4 h-4 text-[#D5851F]" />
+            <h2 className="font-display font-bold text-base text-[#3B2619]">
               DEMO SIMULATION CONTROL PANEL
             </h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Inject live delays, cancellations & outages—watch Fog Mode react instantly.
+          <p className="text-xs text-[#765B47] mt-0.5">
+            Inject live delays, cancellations &amp; outages—watch Fog Mode react instantly.
           </p>
         </div>
         <button
           onClick={() => setDemoDrawerOpen(false)}
-          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+          className="p-2 rounded-lg text-[#765B47] hover:text-[#3B2619] hover:bg-[#EAE2D5]"
           aria-label="Close Demo Controls"
         >
           <X className="w-5 h-5" />
@@ -76,14 +76,14 @@ export function DemoControlDrawer() {
 
       <div className="flex-1 overflow-y-auto p-5 space-y-6">
         {statusFeedback && (
-          <div className="px-3 py-2 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 font-mono">
+          <div className="px-3 py-2 rounded-lg bg-[#EBF2E4] border border-[#6B8C52]/40 text-xs text-[#465F33] font-mono">
             {statusFeedback}
           </div>
         )}
 
         {/* Quick Judge Presets */}
         <div className="space-y-2.5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#765B47]">
             One-Click Judge Scenarios
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -94,7 +94,7 @@ export function DemoControlDrawer() {
                   api.triggerDemoRisk(selectedSnapshot?.journey.journeyId, 'YELLOW')
                 )
               }
-              className="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-semibold hover:bg-amber-500/25 flex items-center justify-center gap-1.5"
+              className="px-3 py-2 rounded-xl bg-[#FBF0DD] border border-[#D5851F]/45 text-[#9B5A0E] text-xs font-semibold hover:bg-[#F5E3C2] flex items-center justify-center gap-1.5"
             >
               <Zap className="w-3.5 h-3.5" /> Trigger YELLOW
             </button>
@@ -105,7 +105,7 @@ export function DemoControlDrawer() {
                   api.triggerDemoRisk(selectedSnapshot?.journey.journeyId, 'RED')
                 )
               }
-              className="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs font-semibold hover:bg-rose-500/25 flex items-center justify-center gap-1.5"
+              className="px-3 py-2 rounded-xl bg-[#FBEAEA] border border-[#B83B3B]/45 text-[#8E2626] text-xs font-semibold hover:bg-[#F6DADA] flex items-center justify-center gap-1.5"
             >
               <AlertOctagon className="w-3.5 h-3.5" /> Trigger RED Miss
             </button>
@@ -114,16 +114,16 @@ export function DemoControlDrawer() {
 
         {/* Train Delay & Cancellation Simulator */}
         <div className="glass-subtle rounded-xl p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-300">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#567540]">
             <Activity className="w-4 h-4" /> Train Status Mutation
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Target Train</label>
+            <label className="block text-xs text-[#765B47] mb-1">Target Train</label>
             <select
               value={activeTrain}
               onChange={(e) => setSelectedTrain(e.target.value)}
-              className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2 text-sm text-[#3B2619]"
             >
               {legs.map((l) => (
                 <option key={l.legId} value={l.trainNumber}>
@@ -135,8 +135,8 @@ export function DemoControlDrawer() {
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Simulated Delay</span>
-              <span className="font-mono text-cyan-300 font-semibold">+{delayMinutes} min</span>
+              <span className="text-[#765B47]">Simulated Delay</span>
+              <span className="font-mono text-[#B86E14] font-semibold">+{delayMinutes} min</span>
             </div>
             <input
               type="range"
@@ -145,14 +145,14 @@ export function DemoControlDrawer() {
               step={1}
               value={delayMinutes}
               onChange={(e) => setDelayMinutes(Number(e.target.value))}
-              className="w-full accent-cyan-400"
+              className="w-full accent-[#D5851F]"
             />
           </div>
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Feed Staleness Age</span>
-              <span className="font-mono text-amber-300 font-semibold">{staleMinutes} min old</span>
+              <span className="text-[#765B47]">Feed Staleness Age</span>
+              <span className="font-mono text-[#9B5A0E] font-semibold">{staleMinutes} min old</span>
             </div>
             <input
               type="range"
@@ -161,7 +161,7 @@ export function DemoControlDrawer() {
               step={5}
               value={staleMinutes}
               onChange={(e) => setStaleMinutes(Number(e.target.value))}
-              className="w-full accent-amber-400"
+              className="w-full accent-[#6B8C52]"
             />
           </div>
 
@@ -179,9 +179,9 @@ export function DemoControlDrawer() {
                   })
                 )
               }
-              className="px-3 py-2 rounded-lg bg-electric-600 hover:bg-electric-500 text-white text-xs font-semibold"
+              className="px-3 py-2 rounded-lg warm-button-primary text-xs font-semibold"
             >
-              Apply Delay & Stale
+              Apply Delay &amp; Stale
             </button>
             <button
               disabled={busy}
@@ -194,7 +194,7 @@ export function DemoControlDrawer() {
                   })
                 )
               }
-              className="px-3 py-2 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-semibold"
+              className="px-3 py-2 rounded-lg bg-[#B83B3B] hover:bg-[#9E2F2F] text-[#FFFDF9] text-xs font-semibold"
             >
               Cancel Train
             </button>
@@ -203,17 +203,17 @@ export function DemoControlDrawer() {
 
         {/* Station Crowd & Platform Transfer Override */}
         <div className="glass-subtle rounded-xl p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-300">
-            <Clock className="w-4 h-4" /> Station Crowd & Transfer Time
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#462E1F]">
+            <Clock className="w-4 h-4 text-[#D5851F]" /> Station Crowd &amp; Transfer Time
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Station</label>
+              <label className="block text-xs text-[#765B47] mb-1">Station</label>
               <select
                 value={selectedStation}
                 onChange={(e) => setSelectedStation(e.target.value)}
-                className="w-full rounded-lg bg-navy-950 border border-slate-700 px-2.5 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg bg-[#FFFDF9] border border-[#CFC3B1] px-2.5 py-2 text-xs text-[#3B2619]"
               >
                 {stations.map((s) => (
                   <option key={s.stationCode} value={s.stationCode}>
@@ -223,11 +223,11 @@ export function DemoControlDrawer() {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Crowd Level</label>
+              <label className="block text-xs text-[#765B47] mb-1">Crowd Level</label>
               <select
                 value={crowdLevel}
                 onChange={(e) => setCrowdLevel(e.target.value as CrowdLevel)}
-                className="w-full rounded-lg bg-navy-950 border border-slate-700 px-2.5 py-2 text-xs text-slate-100"
+                className="w-full rounded-lg bg-[#FFFDF9] border border-[#CFC3B1] px-2.5 py-2 text-xs text-[#3B2619]"
               >
                 <option value="LOW">LOW</option>
                 <option value="MODERATE">MODERATE</option>
@@ -240,8 +240,8 @@ export function DemoControlDrawer() {
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Base Transfer Override</span>
-              <span className="font-mono text-blue-300">{transferOverride} min</span>
+              <span className="text-[#765B47]">Base Transfer Override</span>
+              <span className="font-mono text-[#567540] font-semibold">{transferOverride} min</span>
             </div>
             <input
               type="range"
@@ -249,7 +249,7 @@ export function DemoControlDrawer() {
               max={35}
               value={transferOverride}
               onChange={(e) => setTransferOverride(Number(e.target.value))}
-              className="w-full accent-blue-400"
+              className="w-full accent-[#6B8C52]"
             />
           </div>
 
@@ -264,7 +264,7 @@ export function DemoControlDrawer() {
                 })
               )
             }
-            className="w-full px-3 py-2 rounded-lg bg-blue-600/80 hover:bg-blue-600 text-white text-xs font-semibold"
+            className="w-full px-3 py-2 rounded-lg bg-[#6B8C52] hover:bg-[#567540] text-[#FFFDF9] text-xs font-semibold transition"
           >
             Update Station Conditions
           </button>
@@ -272,9 +272,9 @@ export function DemoControlDrawer() {
 
         {/* Global API Outage & Reset */}
         <div className="glass-subtle rounded-xl p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-              <WifiOff className="w-4 h-4 text-rose-400" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#3B2619] flex items-center gap-1.5">
+              <WifiOff className="w-4 h-4 text-[#B83B3B]" />
               Simulate Train API Outage
             </span>
             <button
@@ -287,8 +287,8 @@ export function DemoControlDrawer() {
               }
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
                 demoState?.globalApiOutage
-                  ? 'bg-rose-500/20 border-rose-500/50 text-rose-200'
-                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
+                  ? 'bg-[#FBEAEA] border-[#B83B3B]/45 text-[#8E2626]'
+                  : 'bg-[#FFFDF9] border-[#CFC3B1] text-[#5A3E2B] hover:text-[#3B2619]'
               }`}
             >
               {demoState?.globalApiOutage ? 'OUTAGE ACTIVE (Click to Restore)' : 'Trigger Outage'}
@@ -298,7 +298,7 @@ export function DemoControlDrawer() {
           <button
             disabled={busy}
             onClick={() => runAction('Reset all demo overrides', () => api.resetDemo())}
-            className="w-full px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2"
+            className="w-full px-3 py-2.5 rounded-xl bg-[#EAE2D5] hover:bg-[#DFD5C5] border border-[#CFC3B1] text-[#3B2619] text-xs font-semibold flex items-center justify-center gap-2 transition"
           >
             <RotateCcw className="w-4 h-4" /> Reset Demo to Baseline Schedules
           </button>

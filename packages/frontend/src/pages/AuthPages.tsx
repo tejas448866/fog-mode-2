@@ -39,49 +39,49 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[#050914]">
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[#FAF7F2]">
       <div className="w-full max-w-md glass-panel rounded-3xl p-8 space-y-6">
         <div className="text-center space-y-2">
-          <Link to="/" className="inline-flex items-center gap-2 text-white font-display font-bold text-xl">
-            <ShieldCheck className="w-6 h-6 text-cyan-400" /> FOG MODE <span className="text-cyan-400">2.0</span>
+          <Link to="/" className="inline-flex items-center gap-2 text-[#2E1D13] font-display font-bold text-xl">
+            <ShieldCheck className="w-6 h-6 text-[#6B8C52]" /> FOG MODE <span className="text-[#D5851F]">2.0</span>
           </Link>
-          <h1 className="font-display text-2xl font-bold text-white">Sign in to Command Center</h1>
-          <p className="text-xs text-slate-400">Monitor multi-train connections &amp; real-time risk alerts</p>
+          <h1 className="font-display text-2xl font-bold text-[#2E1D13]">Sign in to Command Center</h1>
+          <p className="text-xs text-[#765B47]">Monitor multi-train connections &amp; real-time risk alerts</p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-[#FBEAEA] border border-[#B83B3B]/40 text-[#8E2626] text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" /> {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
+            <label className="block text-xs font-medium text-[#5A3E2B] mb-1.5">Email Address</label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <Mail className="w-4 h-4 text-[#9A8270] absolute left-3 top-3" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="passenger@example.com"
-                className="w-full rounded-xl bg-navy-950 border border-slate-700 pl-10 pr-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
+                className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] pl-10 pr-3 py-2.5 text-sm text-[#3B2619] focus:border-[#D5851F] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+            <label className="block text-xs font-medium text-[#5A3E2B] mb-1.5">Password</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <Lock className="w-4 h-4 text-[#9A8270] absolute left-3 top-3" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl bg-navy-950 border border-slate-700 pl-10 pr-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
+                className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] pl-10 pr-3 py-2.5 text-sm text-[#3B2619] focus:border-[#D5851F] focus:outline-none"
               />
             </div>
           </div>
@@ -89,27 +89,27 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold text-sm hover:brightness-110 transition disabled:opacity-50"
+            className="w-full py-3 rounded-xl warm-button-primary font-semibold text-sm disabled:opacity-50"
           >
             {busy ? 'Authenticating...' : 'Sign In'}
           </button>
         </form>
 
-        <div className="pt-4 border-t border-slate-800 space-y-3">
+        <div className="pt-4 border-t border-[#E5DDD0] space-y-3">
           <button
             onClick={handleDemo}
             disabled={busy}
-            className="w-full py-2.5 rounded-xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-semibold hover:bg-indigo-500/30 transition flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-xl bg-[#FBF0DD] border border-[#D5851F]/45 text-[#9B5A0E] text-xs font-semibold hover:bg-[#F5E3C2] transition flex items-center justify-center gap-2"
           >
             <Sparkles className="w-4 h-4" /> One-Click Demo Judge Sign-In
           </button>
-          <div className="text-[11px] font-mono text-center text-slate-400">
-            Demo Credentials: <span className="text-cyan-300">demo@fogmode.ai</span> /{' '}
-            <span className="text-cyan-300">FogMode2026!</span>
+          <div className="text-[11px] font-mono text-center text-[#765B47]">
+            Demo Credentials: <span className="text-[#3B2619] font-semibold">demo@fogmode.ai</span> /{' '}
+            <span className="text-[#3B2619] font-semibold">FogMode2026!</span>
           </div>
-          <p className="text-center text-xs text-slate-400">
+          <p className="text-center text-xs text-[#765B47]">
             New to Fog Mode?{' '}
-            <Link to="/register" className="text-cyan-400 hover:underline font-medium">
+            <Link to="/register" className="text-[#567540] hover:underline font-semibold">
               Create an account
             </Link>
           </p>
@@ -156,75 +156,75 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[#050914]">
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[#FAF7F2]">
       <div className="w-full max-w-md glass-panel rounded-3xl p-8 space-y-6">
         <div className="text-center space-y-2">
-          <Link to="/" className="inline-flex items-center gap-2 text-white font-display font-bold text-xl">
-            <ShieldCheck className="w-6 h-6 text-cyan-400" /> FOG MODE <span className="text-cyan-400">2.0</span>
+          <Link to="/" className="inline-flex items-center gap-2 text-[#2E1D13] font-display font-bold text-xl">
+            <ShieldCheck className="w-6 h-6 text-[#6B8C52]" /> FOG MODE <span className="text-[#D5851F]">2.0</span>
           </Link>
-          <h1 className="font-display text-2xl font-bold text-white">Create Passenger Account</h1>
+          <h1 className="font-display text-2xl font-bold text-[#2E1D13]">Create Passenger Account</h1>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-[#FBEAEA] border border-[#B83B3B]/40 text-[#8E2626] text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" /> {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
+            <label className="block text-xs font-medium text-[#5A3E2B] mb-1">Full Name</label>
             <div className="relative">
-              <User className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <User className="w-4 h-4 text-[#9A8270] absolute left-3 top-3" />
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jordan Blake"
-                className="w-full rounded-xl bg-navy-950 border border-slate-700 pl-10 pr-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
+                className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] pl-10 pr-3 py-2.5 text-sm text-[#3B2619] focus:border-[#D5851F] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Email</label>
+            <label className="block text-xs font-medium text-[#5A3E2B] mb-1">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="jordan@example.com"
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
+              className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2.5 text-sm text-[#3B2619] focus:border-[#D5851F] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Mobile (optional for SMS alerts)</label>
+            <label className="block text-xs font-medium text-[#5A3E2B] mb-1">Mobile (optional for SMS alerts)</label>
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+1 555 010 9988"
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
+              className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2.5 text-sm text-[#3B2619] focus:border-[#D5851F] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Password</label>
+            <label className="block text-xs font-medium text-[#5A3E2B] mb-1">Password</label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
+              className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2.5 text-sm text-[#3B2619] focus:border-[#D5851F] focus:outline-none"
             />
             <div className="grid grid-cols-2 gap-1.5 mt-2">
               {checks.map((c) => (
                 <div
                   key={c.label}
                   className={`text-[11px] flex items-center gap-1 ${
-                    c.ok ? 'text-emerald-400' : 'text-slate-500'
+                    c.ok ? 'text-[#465F33] font-medium' : 'text-[#9A8270]'
                   }`}
                 >
                   <Check className="w-3 h-3" /> {c.label}
@@ -236,15 +236,15 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={busy || !allValid}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold text-sm hover:brightness-110 transition disabled:opacity-50"
+            className="w-full py-3 rounded-xl warm-button-amber font-semibold text-sm disabled:opacity-50"
           >
             {busy ? 'Creating Account...' : 'Create Account & Start Monitoring'}
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-400">
+        <p className="text-center text-xs text-[#765B47]">
           Already registered?{' '}
-          <Link to="/login" className="text-cyan-400 hover:underline font-medium">
+          <Link to="/login" className="text-[#567540] hover:underline font-semibold">
             Sign in
           </Link>
         </p>

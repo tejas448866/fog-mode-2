@@ -147,13 +147,16 @@ export function JourneyCreatePage() {
     }
   };
 
+  const inputClass =
+    'w-full rounded-lg bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2 text-sm text-[#3B2619] focus:border-[#D5851F] focus:outline-none';
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#2E1D13]">
           Multi-Train Journey Builder
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[#5A3E2B] mt-1">
           Configure two or more connecting trains, platforms, and emergency transfer requirements.
         </p>
       </div>
@@ -170,8 +173,8 @@ export function JourneyCreatePage() {
             onClick={() => setStep(s.n)}
             className={`px-4 py-2.5 rounded-xl text-xs font-semibold border transition ${
               step === s.n
-                ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
-                : 'bg-navy-900/70 border-slate-800 text-slate-400'
+                ? 'bg-[#462E1F] border-[#462E1F] text-[#FAF7F2]'
+                : 'bg-[#FFFDF9] border-[#DDD3C4] text-[#5A3E2B] hover:border-[#CFC3B1]'
             }`}
           >
             {s.label}
@@ -180,7 +183,7 @@ export function JourneyCreatePage() {
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-[#FBEAEA] border border-[#B83B3B]/40 text-[#8E2626] text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" /> {error}
         </div>
       )}
@@ -188,25 +191,25 @@ export function JourneyCreatePage() {
       {step === 1 && (
         <div className="space-y-5">
           <div className="glass-panel rounded-2xl p-5">
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">Journey Title</label>
+            <label className="block text-xs font-semibold text-[#5A3E2B] mb-1.5">Journey Title</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white"
+              className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] px-3.5 py-2.5 text-sm text-[#3B2619]"
             />
           </div>
 
           {legs.map((leg, idx) => (
             <div key={idx} className="glass-panel rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-display font-semibold text-base text-cyan-300">
+                <h3 className="font-display font-semibold text-base text-[#567540]">
                   Train Leg #{idx + 1} {idx === 0 ? '(Origin Train)' : '(Connecting Train)'}
                 </h3>
                 {legs.length > 2 && (
                   <button
                     onClick={() => removeLeg(idx)}
-                    className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1"
+                    className="text-xs text-[#B83B3B] hover:underline flex items-center gap-1 font-medium"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Remove
                   </button>
@@ -215,30 +218,30 @@ export function JourneyCreatePage() {
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Train Number</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Train Number</label>
                   <input
                     value={leg.trainNumber}
                     onChange={(e) => updateLeg(idx, 'trainNumber', e.target.value)}
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white font-mono"
+                    className={`${inputClass} font-mono`}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Train Name</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Train Name</label>
                   <input
                     value={leg.trainName}
                     onChange={(e) => updateLeg(idx, 'trainName', e.target.value)}
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Boarding Station</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Boarding Station</label>
                   <select
                     value={leg.originStationCode}
                     onChange={(e) => handleStationPick(idx, 'origin', e.target.value)}
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className={inputClass}
                   >
                     {stations.map((s) => (
                       <option key={s.stationCode} value={s.stationCode}>
@@ -248,11 +251,11 @@ export function JourneyCreatePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Destination / Interchange</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Destination / Interchange</label>
                   <select
                     value={leg.destinationStationCode}
                     onChange={(e) => handleStationPick(idx, 'destination', e.target.value)}
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className={inputClass}
                   >
                     {stations.map((s) => (
                       <option key={s.stationCode} value={s.stationCode}>
@@ -265,46 +268,46 @@ export function JourneyCreatePage() {
 
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Scheduled Departure</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Scheduled Departure</label>
                   <input
                     type="datetime-local"
                     value={leg.scheduledDeparture}
                     onChange={(e) => updateLeg(idx, 'scheduledDeparture', e.target.value)}
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white font-mono"
+                    className={`${inputClass} font-mono`}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Scheduled Arrival</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Scheduled Arrival</label>
                   <input
                     type="datetime-local"
                     value={leg.scheduledArrival}
                     onChange={(e) => updateLeg(idx, 'scheduledArrival', e.target.value)}
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white font-mono"
+                    className={`${inputClass} font-mono`}
                   />
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Departure Platform</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Departure Platform</label>
                   <input
                     value={leg.departurePlatform}
                     onChange={(e) => updateLeg(idx, 'departurePlatform', e.target.value)}
                     placeholder="e.g. 4"
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Arrival Platform</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Arrival Platform</label>
                   <input
                     value={leg.arrivalPlatform}
                     onChange={(e) => updateLeg(idx, 'arrivalPlatform', e.target.value)}
                     placeholder="e.g. 2"
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Transfer Override (min)</label>
+                  <label className="block text-xs text-[#765B47] mb-1">Transfer Override (min)</label>
                   <input
                     type="number"
                     min={1}
@@ -312,24 +315,24 @@ export function JourneyCreatePage() {
                     value={leg.manualTransferOverrideMinutes}
                     onChange={(e) => updateLeg(idx, 'manualTransferOverrideMinutes', e.target.value)}
                     placeholder="Auto"
-                    className="w-full rounded-lg bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                    className={inputClass}
                   />
                 </div>
               </div>
             </div>
           ))}
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               onClick={addLeg}
-              className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-xs font-semibold hover:border-cyan-400/50 flex items-center gap-2"
+              className="px-4 py-2.5 rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] text-[#3B2619] text-xs font-semibold hover:border-[#6B8C52]/50 flex items-center gap-2"
             >
               <Plus className="w-4 h-4" /> Add Another Connecting Train
             </button>
 
             <button
               onClick={() => setStep(2)}
-              className="px-5 py-2.5 rounded-xl bg-electric-600 hover:bg-electric-500 text-white text-sm font-semibold"
+              className="px-5 py-2.5 rounded-xl warm-button-primary text-sm font-semibold"
             >
               Next: Transfer &amp; Emergency Mode →
             </button>
@@ -339,9 +342,9 @@ export function JourneyCreatePage() {
 
       {step === 2 && (
         <div className="glass-panel rounded-2xl p-6 space-y-5">
-          <div className="flex items-center gap-2 text-amber-300">
+          <div className="flex items-center gap-2 text-[#D5851F]">
             <ShieldAlert className="w-5 h-5" />
-            <h2 className="font-display font-semibold text-lg text-white">
+            <h2 className="font-display font-semibold text-lg text-[#2E1D13]">
               Emergency Journey Mode &amp; Accessibility Buffers
             </h2>
           </div>
@@ -356,8 +359,8 @@ export function JourneyCreatePage() {
                 key={opt.key}
                 className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 ${
                   emergency[opt.key]
-                    ? 'bg-cyan-500/15 border-cyan-400/45 text-white'
-                    : 'bg-navy-950/70 border-slate-800 text-slate-300'
+                    ? 'bg-[#EBF2E4] border-[#6B8C52]/55 text-[#2E1D13]'
+                    : 'bg-[#FAF7F2] border-[#E5DDD0] text-[#5A3E2B]'
                 }`}
               >
                 <input
@@ -366,7 +369,7 @@ export function JourneyCreatePage() {
                   onChange={(e) =>
                     setEmergency((prev) => ({ ...prev, [opt.key]: e.target.checked }))
                   }
-                  className="mt-1 accent-cyan-400"
+                  className="mt-1 accent-[#6B8C52]"
                 />
                 <span className="text-xs font-medium">{opt.label}</span>
               </label>
@@ -375,8 +378,8 @@ export function JourneyCreatePage() {
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-300">Additional Custom Walking Buffer</span>
-              <span className="font-mono text-cyan-300">+{emergency.additionalTransferMinutes} min</span>
+              <span className="text-[#5A3E2B]">Additional Custom Walking Buffer</span>
+              <span className="font-mono text-[#B86E14] font-bold">+{emergency.additionalTransferMinutes} min</span>
             </div>
             <input
               type="range"
@@ -386,20 +389,20 @@ export function JourneyCreatePage() {
               onChange={(e) =>
                 setEmergency((prev) => ({ ...prev, additionalTransferMinutes: Number(e.target.value) }))
               }
-              className="w-full accent-cyan-400"
+              className="w-full accent-[#D5851F]"
             />
           </div>
 
           <div className="flex justify-between pt-3">
             <button
               onClick={() => setStep(1)}
-              className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300"
+              className="px-4 py-2 rounded-xl bg-[#FAF7F2] border border-[#CFC3B1] text-xs font-semibold text-[#5A3E2B]"
             >
               ← Back
             </button>
             <button
               onClick={() => setStep(3)}
-              className="px-5 py-2.5 rounded-xl bg-electric-600 hover:bg-electric-500 text-white text-sm font-semibold"
+              className="px-5 py-2.5 rounded-xl warm-button-primary text-sm font-semibold"
             >
               Review Journey →
             </button>
@@ -409,20 +412,20 @@ export function JourneyCreatePage() {
 
       {step === 3 && (
         <div className="glass-panel rounded-2xl p-6 space-y-5">
-          <div className="flex items-center gap-2 text-emerald-300">
+          <div className="flex items-center gap-2 text-[#6B8C52]">
             <CheckCircle2 className="w-5 h-5" />
-            <h2 className="font-display font-semibold text-lg text-white">Review Protected Itinerary</h2>
+            <h2 className="font-display font-semibold text-lg text-[#2E1D13]">Review Protected Itinerary</h2>
           </div>
 
-          <div className="p-4 rounded-xl bg-navy-950/70 border border-slate-800 space-y-3">
-            <div className="font-display font-bold text-white">{title}</div>
+          <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] space-y-3">
+            <div className="font-display font-bold text-[#2E1D13]">{title}</div>
             {legs.map((l, idx) => (
-              <div key={idx} className="text-xs text-slate-300 flex flex-wrap justify-between gap-2 border-t border-slate-800/80 pt-2">
+              <div key={idx} className="text-xs text-[#5A3E2B] flex flex-wrap justify-between gap-2 border-t border-[#E5DDD0] pt-2">
                 <span>
-                  <strong className="font-mono text-cyan-300">{l.trainNumber}</strong> {l.trainName} (
+                  <strong className="font-mono text-[#462E1F]">{l.trainNumber}</strong> {l.trainName} (
                   {l.originStationCode} → {l.destinationStationCode})
                 </span>
-                <span className="font-mono text-slate-400">
+                <span className="font-mono text-[#765B47]">
                   {new Date(l.scheduledDeparture).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} →{' '}
                   {new Date(l.scheduledArrival).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
@@ -433,14 +436,14 @@ export function JourneyCreatePage() {
           <div className="flex justify-between">
             <button
               onClick={() => setStep(2)}
-              className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300"
+              className="px-4 py-2 rounded-xl bg-[#FAF7F2] border border-[#CFC3B1] text-xs font-semibold text-[#5A3E2B]"
             >
               ← Back
             </button>
             <button
               disabled={saving}
               onClick={() => void handleCreate()}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-sm font-semibold shadow-lg shadow-cyan-500/20"
+              className="px-6 py-3 rounded-xl warm-button-amber text-sm font-semibold disabled:opacity-50"
             >
               {saving ? 'Saving & Evaluating...' : 'Save & Start Live Monitoring'}
             </button>

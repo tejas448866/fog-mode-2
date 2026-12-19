@@ -91,10 +91,10 @@ export function SettingsPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#2E1D13]">
             Profile, Accessibility &amp; Fog Mode Settings
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[#5A3E2B] mt-1">
             Configure walking pace, safety buffers, emergency needs, notification cooldowns, and offline sync.
           </p>
         </div>
@@ -102,36 +102,36 @@ export function SettingsPage() {
         <button
           disabled={saving || isOffline}
           onClick={() => void handleSave()}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-40"
+          className="px-5 py-2.5 rounded-xl warm-button-primary text-sm font-semibold flex items-center gap-2 disabled:opacity-40"
         >
           <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Settings'}
         </button>
       </div>
 
       {savedMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-[#EBF2E4] border border-[#6B8C52]/40 text-[#465F33] text-xs flex items-center gap-2 font-medium">
           <CheckCircle2 className="w-4 h-4" /> {savedMsg}
         </div>
       )}
 
       {/* Personal Info */}
       <div className="glass-panel rounded-2xl p-6 space-y-4">
-        <h2 className="font-display font-semibold text-lg text-white">Passenger Profile</h2>
+        <h2 className="font-display font-semibold text-lg text-[#2E1D13]">Passenger Profile</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Full Name</label>
+            <label className="block text-xs text-[#765B47] mb-1">Full Name</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2 text-sm text-[#3B2619]"
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Mobile Phone (SMS Alerts)</label>
+            <label className="block text-xs text-[#765B47] mb-1">Mobile Phone (SMS Alerts)</label>
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2 text-sm text-[#3B2619]"
             />
           </div>
         </div>
@@ -139,17 +139,17 @@ export function SettingsPage() {
 
       {/* Transfer & Emergency Preferences */}
       <div className="glass-panel rounded-2xl p-6 space-y-4">
-        <h2 className="font-display font-semibold text-lg text-white">
+        <h2 className="font-display font-semibold text-lg text-[#2E1D13]">
           Walking Speed, Safety Buffer &amp; Emergency Journey Mode
         </h2>
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Walking Speed</label>
+            <label className="block text-xs text-[#765B47] mb-1">Walking Speed</label>
             <select
               value={walkingSpeed}
               onChange={(e) => setWalkingSpeed(e.target.value as WalkingSpeedProfile)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2 text-sm text-[#3B2619]"
             >
               <option value="SLOW">Slow (~0.8 m/s)</option>
               <option value="NORMAL">Normal (~1.2 m/s)</option>
@@ -158,8 +158,8 @@ export function SettingsPage() {
           </div>
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Default Safety Buffer</span>
-              <span className="font-mono text-cyan-300">{safetyBuffer} min</span>
+              <span className="text-[#765B47]">Default Safety Buffer</span>
+              <span className="font-mono text-[#567540] font-bold">{safetyBuffer} min</span>
             </div>
             <input
               type="range"
@@ -167,36 +167,36 @@ export function SettingsPage() {
               max={25}
               value={safetyBuffer}
               onChange={(e) => setSafetyBuffer(Number(e.target.value))}
-              className="w-full accent-cyan-400 mt-2"
+              className="w-full accent-[#6B8C52] mt-2"
             />
           </div>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-3 pt-2">
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5 text-xs">
+          <label className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] flex items-center gap-2.5 text-xs text-[#3B2619]">
             <input
               type="checkbox"
               checked={elderly}
               onChange={(e) => setElderly(e.target.checked)}
-              className="accent-cyan-400"
+              className="accent-[#6B8C52]"
             />
             Elderly Passenger (+3m)
           </label>
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5 text-xs">
+          <label className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] flex items-center gap-2.5 text-xs text-[#3B2619]">
             <input
               type="checkbox"
               checked={children}
               onChange={(e) => setChildren(e.target.checked)}
-              className="accent-cyan-400"
+              className="accent-[#6B8C52]"
             />
             Travelling with Children (+2m)
           </label>
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5 text-xs">
+          <label className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] flex items-center gap-2.5 text-xs text-[#3B2619]">
             <input
               type="checkbox"
               checked={accessibility}
               onChange={(e) => setAccessibility(e.target.checked)}
-              className="accent-cyan-400"
+              className="accent-[#6B8C52]"
             />
             Lift / Step-Free Required (+3m)
           </label>
@@ -204,8 +204,8 @@ export function SettingsPage() {
 
         <div>
           <div className="flex justify-between text-xs mb-1">
-            <span className="text-slate-400">Extra Emergency Transfer Buffer</span>
-            <span className="font-mono text-amber-300">+{extraMins} min</span>
+            <span className="text-[#765B47]">Extra Emergency Transfer Buffer</span>
+            <span className="font-mono text-[#B86E14] font-bold">+{extraMins} min</span>
           </div>
           <input
             type="range"
@@ -213,14 +213,14 @@ export function SettingsPage() {
             max={30}
             value={extraMins}
             onChange={(e) => setExtraMins(Number(e.target.value))}
-            className="w-full accent-amber-400"
+            className="w-full accent-[#D5851F]"
           />
         </div>
       </div>
 
       {/* Notification Preferences */}
       <div className="glass-panel rounded-2xl p-6 space-y-4">
-        <h2 className="font-display font-semibold text-lg text-white">
+        <h2 className="font-display font-semibold text-lg text-[#2E1D13]">
           Notification Channels &amp; Anti-Spam Cooldown
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -232,13 +232,13 @@ export function SettingsPage() {
           ].map((c) => (
             <label
               key={c.label}
-              className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2 text-xs"
+              className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] flex items-center gap-2 text-xs text-[#3B2619]"
             >
               <input
                 type="checkbox"
                 checked={c.val}
                 onChange={(e) => c.set(e.target.checked)}
-                className="accent-cyan-400"
+                className="accent-[#6B8C52]"
               />
               {c.label}
             </label>
@@ -248,8 +248,8 @@ export function SettingsPage() {
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Duplicate Alert Cooldown</span>
-              <span className="font-mono text-cyan-300">{cooldown} min</span>
+              <span className="text-[#765B47]">Duplicate Alert Cooldown</span>
+              <span className="font-mono text-[#567540] font-bold">{cooldown} min</span>
             </div>
             <input
               type="range"
@@ -257,15 +257,15 @@ export function SettingsPage() {
               max={60}
               value={cooldown}
               onChange={(e) => setCooldown(Number(e.target.value))}
-              className="w-full accent-cyan-400"
+              className="w-full accent-[#6B8C52]"
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Minimum Risk Alert Level</label>
+            <label className="block text-xs text-[#765B47] mb-1">Minimum Risk Alert Level</label>
             <select
               value={minRisk}
               onChange={(e) => setMinRisk(e.target.value as RiskLevel)}
-              className="w-full rounded-xl bg-navy-950 border border-slate-700 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl bg-[#FFFDF9] border border-[#CFC3B1] px-3 py-2 text-sm text-[#3B2619]"
             >
               <option value="YELLOW">YELLOW (At Risk &amp; above)</option>
               <option value="ORANGE">ORANGE (High Risk &amp; above)</option>
@@ -278,40 +278,40 @@ export function SettingsPage() {
       {/* Privacy & Offline Fog Mode */}
       <div className="glass-panel rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-cyan-400" />
-          <h2 className="font-display font-semibold text-lg text-white">
+          <Shield className="w-5 h-5 text-[#6B8C52]" />
+          <h2 className="font-display font-semibold text-lg text-[#2E1D13]">
             Privacy &amp; Offline Fog Mode Cache
           </h2>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3 text-xs">
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5">
+          <label className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] flex items-center gap-2.5 text-[#3B2619]">
             <input
               type="checkbox"
               checked={gpsConsent}
               onChange={(e) => setGpsConsent(e.target.checked)}
-              className="accent-cyan-400"
+              className="accent-[#6B8C52]"
             />
             Allow GPS Location Access (explicit consent)
           </label>
-          <label className="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex items-center gap-2.5">
+          <label className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] flex items-center gap-2.5 text-[#3B2619]">
             <input
               type="checkbox"
               checked={offlineCaching}
               onChange={(e) => setOfflineCaching(e.target.checked)}
-              className="accent-cyan-400"
+              className="accent-[#6B8C52]"
             />
             Cache active journeys &amp; risks for Offline Fog Mode
           </label>
         </div>
 
-        <div className="p-4 rounded-xl bg-navy-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] flex flex-wrap items-center justify-between gap-3 text-xs">
           <div>
-            <div className="text-slate-200 font-semibold">
+            <div className="text-[#2E1D13] font-semibold">
               Cached Journeys: {cacheSnapshot?.journeys.length ?? 0} • Last Synced:{' '}
               {lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString() : '—'}
             </div>
-            <div className="text-slate-400 mt-0.5">
+            <div className="text-[#765B47] mt-0.5">
               Offline Fog Mode automatically serves cached status &amp; syncs on reconnect.
             </div>
           </div>
@@ -319,13 +319,13 @@ export function SettingsPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSimulatedOffline(!simulatedOffline)}
-              className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 font-semibold"
+              className="px-3 py-1.5 rounded-lg bg-[#FBF0DD] border border-[#D5851F]/45 text-[#9B5A0E] font-semibold"
             >
               {simulatedOffline ? 'Restore Connectivity' : 'Test Offline Mode'}
             </button>
             <button
               onClick={() => clearOfflineCache()}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:text-white flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-[#EAE2D5] border border-[#CFC3B1] text-[#3B2619] hover:bg-[#DFD5C5] flex items-center gap-1 font-medium"
             >
               <Trash2 className="w-3.5 h-3.5" /> Clear Cache
             </button>

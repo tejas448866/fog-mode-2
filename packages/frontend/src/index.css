@@ -4,25 +4,66 @@
 
 @layer base {
   body {
-    background-color: #050914;
+    background-color: #FAF7F2;
+    color: #3B2619;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(59, 130, 246, 0.16), transparent),
-      radial-gradient(ellipse 50% 40% at 85% 15%, rgba(6, 182, 212, 0.10), transparent);
+      radial-gradient(ellipse 80% 45% at 50% -12%, rgba(135, 169, 107, 0.16), transparent),
+      radial-gradient(ellipse 55% 42% at 88% 12%, rgba(213, 133, 31, 0.10), transparent),
+      repeating-radial-gradient(
+        circle at 12% 88%,
+        rgba(90, 62, 43, 0.028) 0px,
+        rgba(90, 62, 43, 0.028) 1px,
+        transparent 1px,
+        transparent 28px
+      );
     min-height: 100vh;
+  }
+
+  /* Subtle warm architectural form controls */
+  input, select, textarea {
+    color-scheme: light;
   }
 }
 
 .glass-panel {
-  background: linear-gradient(145deg, rgba(15, 26, 46, 0.82), rgba(10, 17, 32, 0.92));
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 12px 40px -12px rgba(2, 6, 23, 0.65);
+  background: linear-gradient(155deg, rgba(255, 253, 249, 0.90), rgba(244, 240, 232, 0.84));
+  border: 1px solid rgba(90, 62, 43, 0.14);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 14px 36px -18px rgba(59, 38, 25, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.8) inset;
 }
 
 .glass-subtle {
-  background: rgba(15, 26, 46, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(255, 253, 249, 0.68);
+  border: 1px solid rgba(90, 62, 43, 0.12);
   backdrop-filter: blur(10px);
+  box-shadow: 0 8px 22px -14px rgba(59, 38, 25, 0.12);
+}
+
+.warm-button-primary {
+  background: linear-gradient(135deg, #462E1F 0%, #3B2619 100%);
+  color: #FAF7F2;
+  box-shadow: 0 10px 22px -10px rgba(59, 38, 25, 0.45);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.warm-button-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -10px rgba(59, 38, 25, 0.52);
+}
+
+.warm-button-amber {
+  background: linear-gradient(135deg, #D5851F 0%, #B86E14 100%);
+  color: #FFFDF9;
+  box-shadow: 0 10px 22px -10px rgba(184, 110, 20, 0.45);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.warm-button-amber:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
 }
 
 @keyframes pulse-rail {
@@ -38,18 +79,333 @@
   animation: pulse-rail 2.6s ease-in-out infinite;
 }
 
-/* Custom thin dark scrollbar */
+/* Custom thin warm scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #050914;
+  background: #F4F0E8;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #CFC3B1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #B3A28B;
+}
+
+/* ==========================================================================
+   FOG MODE 2.0 — Warm Alpine Railway Motion & React Bits-Inspired Effects
+   ========================================================================== */
+
+@keyframes fog-drift-slow {
+  0% {
+    transform: translate3d(-10%, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(8%, -2%, 0) scale(1.06);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(-10%, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+}
+
+@keyframes fog-drift-fast {
+  0% {
+    transform: translate3d(12%, 2%, 0) scale(1.04);
+    opacity: 0.30;
+  }
+  50% {
+    transform: translate3d(-10%, -1%, 0) scale(1);
+    opacity: 0.58;
+  }
+  100% {
+    transform: translate3d(12%, 2%, 0) scale(1.04);
+    opacity: 0.30;
+  }
+}
+
+@keyframes rail-sleeper-scroll {
+  0% {
+    background-position-y: 0px;
+  }
+  100% {
+    background-position-y: 64px;
+  }
+}
+
+@keyframes train-glide {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotateX(0deg);
+  }
+  25% {
+    transform: translate3d(1px, -1.5px, 0) rotateX(0.3deg);
+  }
+  75% {
+    transform: translate3d(-1px, 1px, 0) rotateX(-0.3deg);
+  }
+}
+
+@keyframes catenary-pass {
+  0% {
+    transform: translate3d(-50%, 0, -280px) scale(0.35);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.42;
+  }
+  85% {
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(-50%, 0, 260px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes headlight-shimmer {
+  0%, 100% {
+    opacity: 0.76;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 0.98;
+    transform: scaleX(1.04);
+  }
+}
+
+@keyframes radar-sweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes signal-beacon {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes holo-toast-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes holo-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes timeline-pulse-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes dash-flow {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes blur-text-in {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mic-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.fog-layer-slow {
+  animation: fog-drift-slow 22s ease-in-out infinite;
+}
+
+.fog-layer-fast {
+  animation: fog-drift-fast 15s ease-in-out infinite;
+}
+
+.animate-sleeper-scroll {
+  animation: rail-sleeper-scroll 1.05s linear infinite;
+}
+
+.animate-train-glide {
+  animation: train-glide 1.8s ease-in-out infinite;
+}
+
+.animate-headlight-shimmer {
+  animation: headlight-shimmer 2.8s ease-in-out infinite;
+}
+
+.animate-radar-sweep {
+  animation: radar-sweep 5s linear infinite;
+}
+
+.animate-signal-beacon {
+  animation: signal-beacon 1.9s ease-in-out infinite;
+}
+
+.animate-holo-toast-in {
+  animation: holo-toast-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-dash-flow {
+  animation: dash-flow 1.4s linear infinite;
+}
+
+.animate-blur-in {
+  animation: blur-text-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-mic-ring {
+  animation: mic-ring 1.3s ease-out infinite;
+}
+
+.animate-marquee {
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.timeline-connector-flow {
+  background: linear-gradient(
+    90deg,
+    rgba(107, 140, 82, 0.45),
+    rgba(213, 133, 31, 0.90),
+    rgba(107, 140, 82, 0.75),
+    rgba(90, 62, 43, 0.35)
+  );
+  background-size: 200% 100%;
+  animation: timeline-pulse-flow 3.4s linear infinite;
+}
+
+/* Warm iridescent holographic card sheen */
+.holo-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.holo-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  background: linear-gradient(
+    112deg,
+    transparent 0%,
+    rgba(135, 169, 107, 0.14) 36%,
+    rgba(213, 133, 31, 0.18) 50%,
+    rgba(255, 253, 249, 0.42) 62%,
+    transparent 74%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.holo-sheen:hover::after {
+  animation: holo-shimmer 1.15s ease-out forwards;
+}
+
+.holo-badge {
+  background: linear-gradient(
+    120deg,
+    rgba(255, 253, 249, 0.92),
+    rgba(235, 242, 228, 0.85),
+    rgba(251, 240, 221, 0.88)
+  );
+  border: 1px solid rgba(107, 140, 82, 0.28);
+}
+
+/* Spotlight Glass Card (React Bits GlareHover/SpotlightCard inspired, warm linen tint) */
+.spotlight-card {
+  position: relative;
+}
+
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    360px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(213, 133, 31, 0.11),
+    rgba(135, 169, 107, 0.06) 40%,
+    transparent 68%
+  );
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fog-layer-slow,
+  .fog-layer-fast,
+  .animate-sleeper-scroll,
+  .animate-train-glide,
+  .animate-headlight-shimmer,
+  .animate-radar-sweep,
+  .animate-signal-beacon,
+  .animate-holo-toast-in,
+  .animate-dash-flow,
+  .animate-blur-in,
+  .animate-mic-ring,
+  .animate-marquee,
+  .timeline-connector-flow,
+  .holo-sheen:hover::after {
+    animation: none !important;
+  }
 }

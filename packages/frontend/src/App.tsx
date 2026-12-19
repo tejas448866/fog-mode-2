@@ -18,7 +18,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#050914] text-cyan-300 font-mono text-sm">
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2] text-[#462E1F] font-mono text-sm">
         Initializing FOG MODE 2.0 telemetry...
       </div>
     );
