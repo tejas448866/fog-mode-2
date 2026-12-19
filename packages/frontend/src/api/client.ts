@@ -174,6 +174,120 @@ export const api = {
       '/demo/reset',
       { method: 'POST' }
     ),
+
+  // Live IRCTC RapidAPI Endpoints (Vercel serverless / local proxy)
+  irctcTrainStatus: (params: { trainNo: string; startDay?: string; force?: boolean }) => {
+    const qs = new URLSearchParams({
+      trainNo: params.trainNo.trim(),
+      startDay: params.startDay ?? '0',
+    });
+    if (params.force) qs.set('force', '1');
+    return apiFetch<IrctcTrainStatusResponse>(`/train-status?${qs.toString()}`);
+  },
+  irctcRoutesBetween: (params: { from: string; to: string; date?: string; force?: boolean }) => {
+    const qs = new URLSearchParams({
+      from: params.from.trim().toUpperCase(),
+      to: params.to.trim().toUpperCase(),
+    });
+    if (params.date) qs.set('date', params.date);
+    if (params.force) qs.set('force', '1');
+    return apiFetch<IrctcRoutesBetweenResponse>(`/routes-between?${qs.toString()}`);
+  },
 };
+
+export interface IrctcQuota {
+  remaining?: number;
+  limit?: number;
+}
+
+export interface IrctcStop {
+  stationCode: string;
+  stationName: string;
+  sta: string;
+  std: string;
+  eta: string;
+  etd: string;
+  delayMinutes: number;
+  departureDelayMinutes: number;
+  day: number;
+  platform?: string;
+  lat?: number;
+  lng?: number;
+  passed: boolean;
+  current?: boolean;
+}
+
+export interface IrctcTrainStatusResponse {
+  ok: boolean;
+  cached: boolean;
+  fetchedAt: string;
+  quota?: IrctcQuota;
+  error?: string;
+  train?: {
+    trainNumber: string;
+    trainName: string;
+    trainStartDate?: string;
+    sourceStationCode: string;
+    destinationStationCode: string;
+    delayMinutes: number;
+    currentStationCode?: string;
+    currentStationName?: string;
+    platform?: string;
+    eta?: string;
+    etd?: string;
+    curStnSta?: string;
+    curStnStd?: string;
+    statusAsOf?: string;
+    statusAsOfMinutes?: number;
+    updateTime?: string;
+    dataFrom?: string;
+    aheadDistanceText?: string;
+    advisoryMessage?: string;
+    atDestination?: boolean;
+    lat?: number;
+    lng?: number;
+    stops: IrctcStop[];
+  };
+}
+
+export interface IrctcRouteLeg {
+  legId: string;
+  sequence: number;
+  trainNumber: string;
+  trainName: string;
+  originStationCode: string;
+  originStationName: string;
+  destinationStationCode: string;
+  destinationStationName: string;
+  scheduledDeparture: string;
+  scheduledArrival: string;
+  departurePlatform?: string;
+  arrivalPlatform?: string;
+}
+
+export interface IrctcRouteOption {
+  routeId: string;
+  isRecommended: boolean;
+  recommendationScore: number;
+  recommendationReason: string;
+  departureTime: string;
+  expectedArrival: string;
+  totalDurationMinutes: number;
+  additionalWaitMinutes: number;
+  transferCount: number;
+  interchangeStations: string[];
+  dataSource: string;
+  accessibilityCompliant: boolean;
+  legs: IrctcRouteLeg[];
+}
+
+export interface IrctcRoutesBetweenResponse {
+  ok: boolean;
+  cached: boolean;
+  fetchedAt: string;
+  quota?: IrctcQuota;
+  error?: string;
+  routes: IrctcRouteOption[];
+}
 
 export { API_BASE };

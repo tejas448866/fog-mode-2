@@ -14,6 +14,7 @@ import {
   Train,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { IrctcLiveLookup } from '../components/IrctcLiveLookup';
 import { JourneyRecoveryTimeline } from '../components/JourneyRecoveryTimeline';
 import { RailwaySignalLamp, getAlertPriority, sortAlertsBySmartPriority } from '../components/RailwaySignalAlert';
 import { CountUp, SpotlightGlassCard } from '../components/ReactBitsMotion';
@@ -134,6 +135,8 @@ export function DashboardPage() {
           heading={`AI Journey Recovery Timeline — ${selectedSnapshot.journey.title}`}
         />
       )}
+
+      <IrctcLiveLookup />
 
       {/* Main Grid */}
       <div className="grid lg:grid-cols-12 gap-6">

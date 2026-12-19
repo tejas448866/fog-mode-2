@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, GitBranch, ShieldCheck, Sparkles } from 'lucide-react';
-import { api } from '../api/client';
+import { CheckCircle2, GitBranch, Radio, ShieldCheck, Sparkles } from 'lucide-react';
+import { IrctcRouteOption, api } from '../api/client';
 import { JourneyRecoveryTimeline } from '../components/JourneyRecoveryTimeline';
 import { DataSourceBadge, formatClock } from '../components/RiskBadge';
 import { useFogMode } from '../context/FogModeContext';
@@ -19,6 +19,30 @@ export function AlternativeRoutesPage() {
   const navigate = useNavigate();
   const [adoptingId, setAdoptingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [irctcFrom, setIrctcFrom] = useState('AGC');
+  const [irctcTo, setIrctcTo] = useState('RKMP');
+  const [irctcBusy, setIrctcBusy] = useState(false);
+  const [irctcError, setIrctcError] = useState<string | null>(null);
+  const [irctcRoutes, setIrctcRoutes] = useState<IrctcRouteOption[]>([]);
+  const [irctcMeta, setIrctcMeta] = useState<string | null>(null);
+
+  const handleFetchIrctcBackups = async () => {
+    setIrctcBusy(true);
+    setIrctcError(null);
+    setIrctcMeta(null);
+    try {
+      const res = await api.irctcRoutesBetween({ from: irctcFrom, to: irctcTo });
+      setIrctcRoutes(res.routes);
+      const quotaNote =
+        res.quota?.remaining !== undefined ? ` · Quota remaining: ${res.quota.remaining}` : '';
+      setIrctcMeta(`${res.routes.length} IRCTC backup train(s) · ${res.cached ? 'Cached' : 'Live fetch'}${quotaNote}`);
+    } catch (err) {
+      setIrctcError((err as Error).message);
+      setIrctcRoutes([]);
+    } finally {
+      setIrctcBusy(false);
+    }
+  };
 
   const handleAdopt = async (routeId: string) => {
     if (!selectedSnapshot || isOffline) return;
@@ -82,6 +106,74 @@ export function AlternativeRoutesPage() {
         notifications={notifications}
         heading="AI Journey Recovery Status"
       />
+
+      {/* Live IRCTC Backup Trains Lookup (/api/routes-between) */}
+      <div className="glass-panel rounded-2xl p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Radio className="w-4 h-4 text-[#6B8C52]" />
+            <h2 className="font-display font-semibold text-sm text-[#2E1D13]">
+              Real IRCTC Backup Trains
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={irctcFrom}
+              onChange={(e) => setIrctcFrom(e.target.value)}
+              placeholder="From"
+              aria-label="IRCTC Backup From Station"
+              className="w-20 rounded-lg bg-[#FFFDF9] border border-[#CFC3B1] px-2.5 py-1.5 text-xs font-mono uppercase text-[#3B2619]"
+            />
+            <span className="text-xs text-[#765B47]">→</span>
+            <input
+              value={irctcTo}
+              onChange={(e) => setIrctcTo(e.target.value)}
+              placeholder="To"
+              aria-label="IRCTC Backup To Station"
+              className="w-20 rounded-lg bg-[#FFFDF9] border border-[#CFC3B1] px-2.5 py-1.5 text-xs font-mono uppercase text-[#3B2619]"
+            />
+            <button
+              type="button"
+              disabled={irctcBusy}
+              onClick={() => void handleFetchIrctcBackups()}
+              className="px-3.5 py-1.5 rounded-lg bg-[#6B8C52] hover:bg-[#567540] text-[#FFFDF9] text-xs font-semibold disabled:opacity-50"
+            >
+              {irctcBusy ? 'Fetching...' : 'Fetch Real IRCTC Backup Trains'}
+            </button>
+          </div>
+        </div>
+        {irctcError && (
+          <div className="p-2.5 rounded-lg bg-[#FBEAEA] border border-[#B83B3B]/40 text-xs text-[#8E2626]">
+            {irctcError}
+          </div>
+        )}
+        {irctcMeta && (
+          <div className="text-[11px] font-mono text-[#465F33]">{irctcMeta}</div>
+        )}
+        {irctcRoutes.length > 0 && (
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            {irctcRoutes.map((r) => (
+              <div
+                key={r.routeId}
+                className="p-3 rounded-xl bg-[#FAF7F2] border border-[#DDD3C4] space-y-1 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-[#2E1D13]">
+                    {r.legs[0]?.trainNumber} · {r.legs[0]?.trainName}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-[#EBF2E4] border border-[#6B8C52]/35 text-[#465F33] text-[10px] font-mono font-bold">
+                    LIVE ({r.recommendationScore})
+                  </span>
+                </div>
+                <div className="text-[11px] text-[#5A3E2B]">
+                  {r.legs[0]?.originStationCode} → {r.legs[0]?.destinationStationCode} ·{' '}
+                  {formatClock(r.departureTime)} → {formatClock(r.expectedArrival)} ({r.totalDurationMinutes}m)
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {routes.length === 0 ? (
         <div className="glass-panel rounded-2xl p-10 text-center space-y-4">

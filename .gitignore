@@ -7,3 +7,5 @@ build/
 *.tsbuildinfo
 .aws-sam/
 coverage/
+.vercel
+.env*

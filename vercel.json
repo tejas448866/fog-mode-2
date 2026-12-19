@@ -1,0 +1,35 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "packages/frontend/dist",
+  "functions": {
+    "api/train-status.ts": {
+      "maxDuration": 30
+    },
+    "api/routes-between.ts": {
+      "maxDuration": 30
+    },
+    "api/index.ts": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/train-status",
+      "destination": "/api/train-status"
+    },
+    {
+      "source": "/api/routes-between",
+      "destination": "/api/routes-between"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
