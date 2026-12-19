@@ -547,7 +547,7 @@ export function PnrChecker({ lang }: { lang: FogLang }) {
 /* ---------------- Background push toggle ---------------- */
 function PushToggle({ result, lang }: { result: CustomInterchangeResult; lang: FogLang }) {
   const p = panelStrings(lang);
-  const [state, setState] = useState<'off' | 'on' | 'busy' | 'denied' | 'unsupported'>(() => {
+  const [state, setState] = useState<'off' | 'on' | 'busy' | 'denied' | 'unsupported' | 'ios-not-installed'>(() => {
     try { return window.localStorage.getItem('fogmode_push_on') ? 'on' : 'off'; } catch { return 'off'; }
   });
   if (!pushConfigured) {
@@ -568,7 +568,7 @@ function PushToggle({ result, lang }: { result: CustomInterchangeResult; lang: F
         interchangeCode: result.interchangeCode, destinationCode: result.destinationCode,
         journeyDate, departIso: result.train2DepIso
       });
-      setState(r === 'subscribed' ? 'on' : r === 'denied' ? 'denied' : 'unsupported');
+      setState(r === 'subscribed' ? 'on' : r === 'denied' ? 'denied' : r === 'ios-not-installed' ? 'ios-not-installed' : 'unsupported');
     } catch { setState('unsupported'); }
   };
   return (
@@ -579,6 +579,7 @@ function PushToggle({ result, lang }: { result: CustomInterchangeResult; lang: F
       </button>
       {state === 'denied' && <span className="text-[11px] text-rose-800">{p.pushDenied}</span>}
       {state === 'unsupported' && <span className="text-[11px] text-rose-800">{p.pushUnsupported}</span>}
+      {state === 'ios-not-installed' && <span className="text-[11px] text-rose-800">{p.pushIosInstall}</span>}
     </span>
   );
 }

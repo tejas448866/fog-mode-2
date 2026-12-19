@@ -98,9 +98,22 @@ export interface WatchedJourney {
   departIso?: string;
 }
 
-export async function subscribeToPush(journey: WatchedJourney): Promise<'subscribed' | 'denied' | 'unsupported' | 'not-configured'> {
-  if (!pushConfigured) return 'not-configured';
+export type PushResult = 'subscribed' | 'denied' | 'unsupported' | 'ios-not-installed' | 'not-configured';
+
+export function pushSupportIssue(): 'ios-not-installed' | 'unsupported' | null {
+  const ua = navigator.userAgent || '';
+  const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true
+    || window.matchMedia?.('(display-mode: standalone)').matches;
+  if (isIos && !standalone) return 'ios-not-installed';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
+  return null;
+}
+
+export async function subscribeToPush(journey: WatchedJourney): Promise<PushResult> {
+  if (!pushConfigured) return 'not-configured';
+  const issue = pushSupportIssue();
+  if (issue) return issue;
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return 'denied';
   const reg = await navigator.serviceWorker.ready;

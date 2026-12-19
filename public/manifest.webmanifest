@@ -1,14 +1,1 @@
-{
-  "name": "FOG MODE 2.0 — Railway Connection Protection",
-  "short_name": "FOG MODE",
-  "description": "Live Indian Railways connection protection, recovery plans and offline journey protection.",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "background_color": "#EEF2F7",
-  "theme_color": "#0E2238",
-  "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
-  ]
-}
+{"background_color":"#EEF2F7","description":"Live Indian Railways connection protection, recovery plans and offline journey protection.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"/icon-maskable-512.png","type":"image/png"},{"purpose":"any","sizes":"180x180","src":"/apple-touch-icon.png","type":"image/png"},{"purpose":"any","sizes":"any","src":"/icon.svg","type":"image/svg+xml"}],"id":"/","name":"FOG MODE 2.0 — Railway Connection Protection","scope":"/","short_name":"FOG MODE","start_url":"/","theme_color":"#0E2238"}

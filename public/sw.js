@@ -1,6 +1,6 @@
 /* FOG MODE offline shell — versioned cache, network-first for pages/APIs. */
-const CACHE = 'fogmode-shell-v6';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE = 'fogmode-shell-v7';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
