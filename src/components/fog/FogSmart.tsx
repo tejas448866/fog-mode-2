@@ -24,6 +24,7 @@ import {
 import type { CustomInterchangeResult } from '../../context/FogModeContext';
 import { stationName } from './stations';
 import { panelStrings, stringsFor, tr, tf, type FogLang } from './i18n';
+import { notifyUser } from './notify';
 
 /* ------------------------------------------------------------------ */
 /* Heuristics — honest estimates, labelled as such in the UI           */
@@ -254,9 +255,7 @@ export function SmartPanel({
       if (changes.length > 0) {
         const text = tf(lang, 'Platform change! {0}. Head to the new platform now.', changes.join('. '));
         setPlatformAlert(text);
-        if ('Notification' in window && Notification.permission === 'granted') {
-          try { new Notification(tr(lang, 'FOG MODE — Platform change'), { body: text }); } catch { /* ignore */ }
-        }
+        void notifyUser(tr(lang, 'FOG MODE — Platform change'), text, 'fog-mode-platform');
         if (voiceEnabled) speakText(text);
       }
     }

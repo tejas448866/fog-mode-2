@@ -5,6 +5,7 @@ import {
   createInitialJourneys
 } from '../engine/riskEngine';
 import { isDemoMode } from '../lib/demoMode';
+import { notifyUser } from '../components/fog/notify';
 import type {
   AlternativeRoute,
   ChatMessage,
@@ -946,11 +947,11 @@ export function FogModeProvider({ children }: { children: React.ReactNode }) {
 
         if (opts.enableBrowserAlert && typeof window !== 'undefined' && 'Notification' in window) {
           if (Notification.permission === 'granted') {
-            new Notification(alertTitle, { body: alertMessage });
+            void notifyUser(alertTitle, alertMessage, 'fog-mode-connection');
           } else if (Notification.permission === 'default') {
             void Notification.requestPermission().then((perm) => {
               if (perm === 'granted') {
-                new Notification(alertTitle, { body: alertMessage });
+                void notifyUser(alertTitle, alertMessage, 'fog-mode-connection');
               }
             });
           }

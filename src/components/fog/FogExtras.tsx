@@ -20,6 +20,9 @@ import { resolveStationCode, searchStations, stationName } from './stations';
 import { panelStrings, SPEECH_LANG, stringsFor, tr, tf, type FogLang } from './i18n';
 import { pushConfigured, subscribeToPush, unsubscribeFromPush } from './supabase';
 import { SmartPanel } from './FogSmart';
+import { notifyUser } from './notify';
+
+export { notifyUser };
 const CarePanel = React.lazy(() => import('./FogCare').then((m) => ({ default: m.CarePanel })));
 import { RealMap, type RealMapPoint, type RealMapSegment } from './RealMap';
 import { PnrSkeleton, RoutesSkeleton } from './Skeleton';
@@ -140,21 +143,161 @@ function verdictOf(result: CustomInterchangeResult): 'safe' | 'tight' | 'missed'
   return 'tight';
 }
 
+/* Keep utterance references alive: Chrome can garbage-collect a queued
+   utterance and silently drop speech if nothing references it. */
+const liveUtterances = new Set<SpeechSynthesisUtterance>();
+
 export function speak(text: string, lang: FogLang) {
   try {
     if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = SPEECH_LANG[lang];
-    const voice = window.speechSynthesis
-      .getVoices()
-      .find((v) => v.lang?.toLowerCase().startsWith(SPEECH_LANG[lang].slice(0, 2)));
-    if (voice) u.voice = voice;
+    const pickVoice = () => {
+      const voice = synth
+        .getVoices()
+        .find((v) => v.lang?.toLowerCase().startsWith(SPEECH_LANG[lang].slice(0, 2)));
+      if (voice) u.voice = voice;
+    };
+    pickVoice();
+    if (!u.voice && synth.getVoices().length === 0) {
+      // Voices load async on first use; grab the right one when they arrive.
+      const onVoices = () => {
+        pickVoice();
+        synth.removeEventListener('voiceschanged', onVoices);
+      };
+      synth.addEventListener('voiceschanged', onVoices);
+    }
     u.rate = 0.98;
-    window.speechSynthesis.speak(u);
+    liveUtterances.add(u);
+    // Chrome long-utterance bug: speech pauses after ~15s unless resumed.
+    const keepAlive = window.setInterval(() => {
+      if (synth.speaking) synth.resume();
+      else window.clearInterval(keepAlive);
+    }, 5000);
+    const done = () => {
+      liveUtterances.delete(u);
+      window.clearInterval(keepAlive);
+    };
+    u.onend = done;
+    u.onerror = done;
+    synth.resume();
+    synth.speak(u);
   } catch {
     /* voice is best-effort */
   }
+}
+
+export function stopSpeaking() {
+  try {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  } catch {
+    /* ignore */
+  }
+}
+
+const VOICE_TEXT: Record<
+  FogLang,
+  {
+    riskLow: string;
+    riskMedium: string;
+    riskHigh: string;
+    actionSafe: string;
+    actionTight: string;
+    actionMissed: string;
+    actionCancelled: string;
+    actionPlatform: string;
+    watchOn: string;
+    watchDenied: string;
+    watchUnsupported: string;
+    reaches: (train: string, station: string, time: string) => string;
+    departs: (train: string, time: string) => string;
+  }
+> = {
+  en: {
+    riskLow: 'Risk is low.',
+    riskMedium: 'Risk is medium — stay alert.',
+    riskHigh: 'Risk is high.',
+    actionSafe: 'What to do: relax, keep checking every few minutes, and reach the platform a little early.',
+    actionTight:
+      'What to do: keep your luggage ready, move towards the door before your station, go straight to the connecting platform, and check the alternative trains shown below.',
+    actionMissed:
+      'What to do: open the recovery alternatives below, consider the next train, and ask at the station enquiry counter about ticket endorsement. Keep your ticket and ID handy.',
+    actionCancelled:
+      'What to do: check the alternative trains below and ask at the station enquiry counter for the next option.',
+    actionPlatform: 'What to do: move to the new platform now and confirm on the station display.',
+    watchOn: 'Watching started. You will get a notification and voice alert if anything changes.',
+    watchDenied:
+      'Notifications are blocked for this site, so alerts will only show on this screen. Allow notifications in your browser site settings to get them on your lock screen.',
+    watchUnsupported:
+      'This browser cannot show system notifications, so alerts will only show on this screen. On iPhone, open FOG MODE from the Home Screen app.',
+    reaches: (train, station, time) => `Train ${train} reaches ${station}${time ? ` around ${time}` : ''}.`,
+    departs: (train, time) => `Connecting train ${train} departs${time ? ` at ${time}` : ''}.`
+  },
+  hi: {
+    riskLow: 'जोखिम कम है।',
+    riskMedium: 'जोखिम मध्यम है — सतर्क रहें।',
+    riskHigh: 'जोखिम अधिक है।',
+    actionSafe: 'क्या करें: आराम से रहें, हर कुछ मिनट में जाँचते रहें, और प्लेटफ़ॉर्म पर थोड़ा पहले पहुँचें।',
+    actionTight:
+      'क्या करें: सामान तैयार रखें, अपने स्टेशन से पहले दरवाज़े की ओर बढ़ें, सीधे कनेक्टिंग प्लेटफ़ॉर्म पर जाएँ, और नीचे दिए वैकल्पिक ट्रेन देखें।',
+    actionMissed:
+      'क्या करें: नीचे रिकवरी विकल्प खोलें, अगली ट्रेन पर विचार करें, और स्टेशन पूछताछ काउंटर पर टिकट एंडोर्समेंट के बारे में पूछें। टिकट और ID साथ रखें।',
+    actionCancelled: 'क्या करें: नीचे वैकल्पिक ट्रेन देखें और स्टेशन पूछताछ काउंटर पर अगले विकल्प के बारे में पूछें।',
+    actionPlatform: 'क्या करें: अभी नए प्लेटफ़ॉर्म पर जाएँ और स्टेशन डिस्प्ले पर पुष्टि करें।',
+    watchOn: 'नज़र रखना शुरू हो गया। कुछ भी बदला तो आपको नोटिफिकेशन और वॉइस अलर्ट मिलेगा।',
+    watchDenied:
+      'इस साइट के नोटिफिकेशन बंद हैं, इसलिए अलर्ट केवल इस स्क्रीन पर दिखेंगे। लॉक स्क्रीन पर पाने के लिए ब्राउज़र साइट सेटिंग्स में नोटिफिकेशन अनुमति दें।',
+    watchUnsupported:
+      'यह ब्राउज़र सिस्टम नोटिफिकेशन नहीं दिखा सकता, इसलिए अलर्ट केवल इस स्क्रीन पर दिखेंगे। iPhone पर FOG MODE को होम स्क्रीन ऐप से खोलें।',
+    reaches: (train, station, time) => `ट्रेन ${train} ${station} पहुँचेगी${time ? ` लगभग ${time} बजे` : ''}।`,
+    departs: (train, time) => `कनेक्टिंग ट्रेन ${train} रवाना होगी${time ? ` ${time} बजे` : ''}।`
+  },
+  kn: {
+    riskLow: 'ಅಪಾಯ ಕಡಿಮೆ ಇದೆ.',
+    riskMedium: 'ಅಪಾಯ ಮಧ್ಯಮ ಇದೆ — ಎಚ್ಚರವಾಗಿರಿ.',
+    riskHigh: 'ಅಪಾಯ ಹೆಚ್ಚು ಇದೆ.',
+    actionSafe: 'ಏನು ಮಾಡಬೇಕು: ಆರಾಮವಾಗಿರಿ, ಕೆಲವು ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ ಪರಿಶೀಲಿಸಿ, ಮತ್ತು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ಗೆ ಸ್ವಲ್ಪ ಮೊದಲೇ ತಲುಪಿ.',
+    actionTight:
+      'ಏನು ಮಾಡಬೇಕು: ಸಾಮಾನು ಸಿದ್ಧವಾಗಿಡಿ, ನಿಮ್ಮ ನಿಲ್ದಾಣಕ್ಕಿಂತ ಮೊದಲು ಬಾಗಿಲಿನ ಕಡೆಗೆ ಹೋಗಿ, ನೇರವಾಗಿ ಕನೆಕ್ಟಿಂಗ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ಗೆ ಹೋಗಿ, ಮತ್ತು ಕೆಳಗಿನ ಪರ್ಯಾಯ ರೈಲುಗಳನ್ನು ನೋಡಿ.',
+    actionMissed:
+      'ಏನು ಮಾಡಬೇಕು: ಕೆಳಗಿನ ಚೇತರಿಕೆ ಆಯ್ಕೆಗಳನ್ನು ತೆರೆಯಿರಿ, ಮುಂದಿನ ರೈಲನ್ನು ಪರಿಗಣಿಸಿ, ಮತ್ತು ನಿಲ್ದಾಣ ವಿಚಾರಣೆ ಕೌಂಟರ್‌ನಲ್ಲಿ ಟಿಕೆಟ್ ಎಂಡಾರ್ಸ್‌ಮೆಂಟ್ ಬಗ್ಗೆ ಕೇಳಿ. ಟಿಕೆಟ್ ಮತ್ತು ID ಜೊತೆಯಲ್ಲಿರಲಿ.',
+    actionCancelled: 'ಏನು ಮಾಡಬೇಕು: ಕೆಳಗಿನ ಪರ್ಯಾಯ ರೈಲುಗಳನ್ನು ನೋಡಿ ಮತ್ತು ನಿಲ್ದಾಣ ವಿಚಾರಣೆ ಕೌಂಟರ್‌ನಲ್ಲಿ ಮುಂದಿನ ಆಯ್ಕೆ ಬಗ್ಗೆ ಕೇಳಿ.',
+    actionPlatform: 'ಏನು ಮಾಡಬೇಕು: ಈಗಲೇ ಹೊಸ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ಗೆ ಹೋಗಿ ಮತ್ತು ನಿಲ್ದಾಣ ಪ್ರದರ್ಶನದಲ್ಲಿ ಖಚಿತಪಡಿಸಿ.',
+    watchOn: 'ಗಮನಿಸುವುದು ಪ್ರಾರಂಭವಾಗಿದೆ. ಏನಾದರೂ ಬದಲಾದರೆ ನಿಮಗೆ ನೋಟಿಫಿಕೇಶನ್ ಮತ್ತು ಧ್ವನಿ ಎಚ್ಚರಿಕೆ ಬರುತ್ತದೆ.',
+    watchDenied:
+      'ಈ ಸೈಟ್‌ಗೆ ನೋಟಿಫಿಕೇಶನ್‌ಗಳು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಎಚ್ಚರಿಕೆಗಳು ಈ ಪರದೆಯಲ್ಲಿ ಮಾತ್ರ ಕಾಣುತ್ತವೆ. ಲಾಕ್ ಪರದೆಯಲ್ಲಿ ಪಡೆಯಲು ಬ್ರೌಸರ್ ಸೈಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ನೋಟಿಫಿಕೇಶನ್ ಅನುಮತಿಸಿ.',
+    watchUnsupported:
+      'ಈ ಬ್ರೌಸರ್ ಸಿಸ್ಟಮ್ ನೋಟಿಫಿಕೇಶನ್ ತೋರಿಸಲಾರದು, ಆದ್ದರಿಂದ ಎಚ್ಚರಿಕೆಗಳು ಈ ಪರದೆಯಲ್ಲಿ ಮಾತ್ರ ಕಾಣುತ್ತವೆ. iPhone ನಲ್ಲಿ FOG MODE ಅನ್ನು ಹೋಮ್ ಸ್ಕ್ರೀನ್ ಆಪ್‌ನಿಂದ ತೆರೆಯಿರಿ.',
+    reaches: (train, station, time) => `ರೈಲು ${train} ${station} ತಲುಪುತ್ತದೆ${time ? ` ಸುಮಾರು ${time} ಕ್ಕೆ` : ''}.`,
+    departs: (train, time) => `ಕನೆಕ್ಟಿಂಗ್ ರೈಲು ${train} ಹೊರಡುತ್ತದೆ${time ? ` ${time} ಕ್ಕೆ` : ''}.`
+  }
+};
+
+function actionFor(verdict: 'safe' | 'tight' | 'missed', lang: FogLang): string {
+  const v = VOICE_TEXT[lang];
+  return verdict === 'safe' ? v.actionSafe : verdict === 'tight' ? v.actionTight : v.actionMissed;
+}
+
+function briefingText(result: CustomInterchangeResult, lang: FogLang): string {
+  const t = stringsFor(lang);
+  const v = VOICE_TEXT[lang];
+  const verdict = verdictOf(result);
+  const verdictText = verdict === 'safe' ? t.safe : verdict === 'tight' ? t.tight : t.missed;
+  const affordText =
+    result.remainingBufferMinutes >= 0
+      ? t.canAfford(result.remainingBufferMinutes)
+      : t.shortBy(Math.abs(result.remainingBufferMinutes));
+  const riskText = verdict === 'safe' ? v.riskLow : verdict === 'tight' ? v.riskMedium : v.riskHigh;
+  return [
+    `${verdictText}.`,
+    affordText,
+    riskText,
+    v.reaches(result.train1Number, result.interchangeName || result.interchangeCode, result.interchangeEtaClock || ''),
+    v.departs(result.train2Number, result.train2EtdClock || ''),
+    actionFor(verdict, lang)
+  ].join(' ');
 }
 
 /* ---------------- Railway Radar (real map) ---------------- */
@@ -656,6 +799,7 @@ export function ResultExtras({
   const [watching, setWatching] = useState(false);
   const [alerts, setAlerts] = useState<PriorityAlert[]>([]);
   const [copied, setCopied] = useState(false);
+  const [watchNotice, setWatchNotice] = useState('');
   const prevRef = useRef<CustomInterchangeResult>(result);
   const lastAlertRef = useRef<Record<string, number>>({});
   const spokenForRef = useRef<string>('');
@@ -678,10 +822,7 @@ export function ResultExtras({
     const key = `${result.train1Number}-${result.interchangeCode}-${result.fetchedAt || ''}-${result.remainingBufferMinutes}`;
     if (spokenForRef.current === key) return;
     spokenForRef.current = key;
-    speak(
-      `${verdictText}. ${affordText} ${result.train1Number} reaches ${result.interchangeName} around ${result.interchangeEtaClock || ''}. ${result.train2Number} departs at ${result.train2EtdClock || ''}.`,
-      lang
-    );
+    speak(briefingText(result, lang), lang);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceEnabled, result]);
 
@@ -692,14 +833,8 @@ export function ResultExtras({
       if (nowMs - last < 10 * 60_000) return; // 10-min cooldown / dedupe
       lastAlertRef.current[text] = nowMs;
       setAlerts((prev) => [{ id: `${nowMs}-${text}`, priority, text, at: nowMs }, ...prev].slice(0, 6));
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification(`FOG MODE ${priority}`, { body: text });
-        } catch {
-          /* ignore */
-        }
-      }
-      if (voiceEnabled && (priority === 'P1' || priority === 'P2')) speak(text, lang);
+      void notifyUser(`FOG MODE ${priority}`, text, `fog-mode-${priority.toLowerCase()}`);
+      if (voiceEnabled && priority !== 'P4') speak(text, lang);
     },
     [lang, voiceEnabled]
   );
@@ -718,9 +853,9 @@ export function ResultExtras({
             const prevVerdict = verdictOf(prev);
             const nextVerdict = verdictOf(next);
             if (next.train1Cancelled && !prev.train1Cancelled) {
-              pushAlert('P1', tf(lang, 'Train {0} is reported cancelled.', next.train1Number));
+              pushAlert('P1', `${tf(lang, 'Train {0} is reported cancelled.', next.train1Number)} ${VOICE_TEXT[lang].actionCancelled}`);
             } else if (nextVerdict === 'missed' && prevVerdict !== 'missed') {
-              pushAlert('P1', `${t.missed} at ${next.interchangeCode}. ${t.shortBy(Math.abs(next.remainingBufferMinutes))}`);
+              pushAlert('P1', `${t.missed} at ${next.interchangeCode}. ${t.shortBy(Math.abs(next.remainingBufferMinutes))} ${VOICE_TEXT[lang].riskHigh} ${VOICE_TEXT[lang].actionMissed}`);
             } else if (
               next.interchangePlatform &&
               prev.interchangePlatform &&
@@ -728,10 +863,10 @@ export function ResultExtras({
             ) {
               pushAlert(
                 'P1',
-                `${t.platform} change at ${next.interchangeCode}: ${prev.interchangePlatform} → ${next.interchangePlatform}.`
+                `${t.platform} change at ${next.interchangeCode}: ${prev.interchangePlatform} → ${next.interchangePlatform}. ${VOICE_TEXT[lang].actionPlatform}`
               );
             } else if (nextVerdict === 'tight' && prevVerdict === 'safe') {
-              pushAlert('P2', `${t.tight} at ${next.interchangeCode}. ${t.canAfford(Math.max(0, next.remainingBufferMinutes))}`);
+              pushAlert('P2', `${t.tight} at ${next.interchangeCode}. ${t.canAfford(Math.max(0, next.remainingBufferMinutes))} ${VOICE_TEXT[lang].riskMedium} ${VOICE_TEXT[lang].actionTight}`);
             } else if (Math.abs(next.train1DelayMinutes - prev.train1DelayMinutes) >= 10) {
               pushAlert(
                 'P2',
@@ -824,10 +959,34 @@ export function ResultExtras({
         <button
           type="button"
           onClick={() => {
-            if (!watching && 'Notification' in window && Notification.permission === 'default') {
-              void Notification.requestPermission();
+            if (watching) {
+              setWatching(false);
+              setWatchNotice('');
+              return;
             }
-            setWatching((w) => !w);
+            setWatching(true);
+            void (async () => {
+              const v = VOICE_TEXT[lang];
+              if (!('Notification' in window)) {
+                setWatchNotice(v.watchUnsupported);
+              } else {
+                let permission = Notification.permission;
+                if (permission === 'default') {
+                  try {
+                    permission = await Notification.requestPermission();
+                  } catch {
+                    /* keep default */
+                  }
+                }
+                if (permission === 'granted') {
+                  setWatchNotice('');
+                  await notifyUser('FOG MODE', `${v.watchOn} ${briefingText(result, lang)}`, 'fog-mode-watch');
+                } else {
+                  setWatchNotice(v.watchDenied);
+                }
+              }
+              if (voiceEnabled) speak(`${v.watchOn} ${briefingText(result, lang)}`, lang);
+            })();
           }}
           className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition ${
             watching
@@ -840,7 +999,18 @@ export function ResultExtras({
         <PushToggle result={result} lang={lang} />
         <button
           type="button"
-          onClick={onToggleVoice}
+          onClick={() => {
+            const enabling = !voiceEnabled;
+            onToggleVoice();
+            if (enabling) {
+              // Speak synchronously inside the tap: iOS drops speech that
+              // starts later from an effect without a user gesture.
+              spokenForRef.current = `${result.train1Number}-${result.interchangeCode}-${result.fetchedAt || ''}-${result.remainingBufferMinutes}`;
+              speak(briefingText(result, lang), lang);
+            } else {
+              stopSpeaking();
+            }
+          }}
           className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition ${
             voiceEnabled
               ? 'bg-[#1B3A5C] text-[#F8FAFC]'
@@ -878,6 +1048,12 @@ export function ResultExtras({
           <Share2 className="w-3.5 h-3.5" /> {t.saveCheck}
         </button>
       </div>
+
+      {watchNotice && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950">
+          {watchNotice}
+        </p>
+      )}
 
       {alerts.length > 0 && (
         <ul className="space-y-2">
