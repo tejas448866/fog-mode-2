@@ -285,3 +285,5 @@ export type PanelStrings = (typeof PANEL)['en'];
 export function panelStrings(lang: FogLang): PanelStrings {
   return PANEL[lang] as PanelStrings;
 }
+
+export { tr, tf, GUIDE_COUNT } from './guide';

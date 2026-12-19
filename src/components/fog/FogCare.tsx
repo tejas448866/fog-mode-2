@@ -8,7 +8,7 @@ import type { CustomInterchangeResult } from '../../context/FogModeContext';
 import { stationCoords, stationName } from './stations';
 import { crowdEstimate, stationTier, walkingEstimate } from './FogSmart';
 import { Skel } from './Skeleton';
-import { panelStrings, type FogLang } from './i18n';
+import { panelStrings, tr, tf, type FogLang } from './i18n';
 import { confirmSharedReport, fetchSharedReports, postSharedReport, supabaseConfigured } from './supabase';
 
 /* Passenger Care — 10 features. Honest labels: estimates are estimates,
@@ -212,14 +212,14 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
   /* 4. platform intelligence */
   const p1 = result.interchangePlatform, p2 = result.train2Platform;
   const platformImpact = useMemo(() => {
-    if (p1 && p2 && p1 === p2) return { title: `Same platform (${p1}) — easiest transfer`, body: 'Stay on the same platform, move towards the coach position of your connecting train, and keep an eye on the board in case it changes.', extra: 0 };
+    if (p1 && p2 && p1 === p2) return { title: tf(lang, 'Same platform ({0}) — easiest transfer', p1), body: tr(lang, 'Stay on the same platform, move towards the coach position of your connecting train, and keep an eye on the board in case it changes.'), extra: 0 };
     if (p1 && p2) {
       const gap = Math.abs(parseInt(p1, 10) - parseInt(p2, 10)) || 2;
       const extra = Math.min(14, 3 + gap * 2);
-      return { title: `Platform ${p1} → Platform ${p2}`, body: `You must cross via foot-over-bridge/subway. Estimated extra walk about ${extra} min at a normal pace (estimate — station layouts vary). Head for the bridge as soon as you alight; don't wait on the arrival platform.`, extra };
+      return { title: tf(lang, 'Platform {0} → Platform {1}', p1, p2), body: tf(lang, "You must cross via foot-over-bridge/subway. Estimated extra walk about {0} min at a normal pace (estimate — station layouts vary). Head for the bridge as soon as you alight; don't wait on the arrival platform.", extra), extra };
     }
-    return { title: 'Platform not announced yet', body: 'Check the departure board and listen for announcements as you arrive. Keep luggage ready near the door in the last 10 minutes so a late platform announcement doesn\'t cost you the connection.', extra: 5 };
-  }, [p1, p2]);
+    return { title: tr(lang, 'Platform not announced yet'), body: tr(lang, 'Check the departure board and listen for announcements as you arrive. Keep luggage ready near the door in the last 10 minutes so a late platform announcement doesn\'t cost you the connection.'), extra: 5 };
+  }, [p1, p2, lang]);
 
   /* 8. cost guardian */
   const distKm = useMemo(() => {
@@ -276,13 +276,13 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
   ];
 
   return (
-    <section className="glass-card rounded-3xl border border-[#1B3A5C]/15 p-4 sm:p-5 space-y-4" aria-label="Passenger Care">
+    <section className="glass-card rounded-3xl border border-[#1B3A5C]/15 p-4 sm:p-5 space-y-4" aria-label={tr(lang, 'Passenger Care')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 font-extrabold text-[#0E2238]">
           <HeartHandshake className="w-5 h-5 text-[#D97706]" /> {p.careTitle}
-          <span className={`${chip} bg-[#0D9488]/15 text-[#0D9488]`}>10 new</span>
+          <span className={`${chip} bg-[#0D9488]/15 text-[#0D9488]`}>{tr(lang, '10 new')}</span>
         </h3>
-        <span className="text-[11px] text-[#1B3A5C]/70">at {icName} ({ic})</span>
+        <span className="text-[11px] text-[#1B3A5C]/70">{tf(lang, 'at {0} ({1})', icName, ic)}</span>
       </div>
       <div className="flex flex-wrap gap-1.5" role="tablist">
         {tabs.map((t) => (
@@ -298,19 +298,19 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
           {/* 1 reports */}
           <div className={card}>
             <h4 className={h3}><Users className="w-4 h-4 text-[#D97706]" /> {p.reportsTitle}</h4>
-            <p className={sub}>Report what you see at {ic}. <strong>{supabaseConfigured && !sharedError ? p.sharedReports : p.onDeviceReports}</strong> Reports expire after 2 hours.</p>
+            <p className={sub}>{tf(lang, 'Report what you see at {0}.', ic)} <strong>{supabaseConfigured && !sharedError ? p.sharedReports : p.onDeviceReports}</strong> {tr(lang, 'Reports expire after 2 hours.')}</p>
             <div className="grid grid-cols-2 gap-2">
-              <select className={input} value={rType} onChange={(e) => setRType(e.target.value as ReportType)} aria-label="Report type">
-                {(Object.keys(REPORT_LABELS) as ReportType[]).map((k) => <option key={k} value={k}>{REPORT_LABELS[k]}</option>)}
+              <select className={input} value={rType} onChange={(e) => setRType(e.target.value as ReportType)} aria-label={tr(lang, 'Report type')}>
+                {(Object.keys(REPORT_LABELS) as ReportType[]).map((k) => <option key={k} value={k}>{tr(lang, REPORT_LABELS[k])}</option>)}
               </select>
               {rType === 'crowding' ? (
-                <select className={input} value={rLevel} onChange={(e) => setRLevel(e.target.value as typeof rLevel)} aria-label="Crowding level">
-                  {['Low', 'Moderate', 'High', 'Very high'].map((l) => <option key={l}>{l}</option>)}
+                <select className={input} value={rLevel} onChange={(e) => setRLevel(e.target.value as typeof rLevel)} aria-label={tr(lang, 'Crowding level')}>
+                  {['Low', 'Moderate', 'High', 'Very high'].map((l) => <option key={l} value={l}>{tr(lang, l)}</option>)}
                 </select>
-              ) : <span className={`${sub} self-center`}>Train {result.train1Number} · {ic}</span>}
+              ) : <span className={`${sub} self-center`}>{tf(lang, 'Train {0} · {1}', result.train1Number, ic)}</span>}
             </div>
             <input className={input} value={rDetail} onChange={(e) => setRDetail(e.target.value)}
-              placeholder={rType === 'platform' ? 'e.g. Moved to platform 4' : 'Add a short detail (optional)'} maxLength={140} />
+              placeholder={tr(lang, rType === 'platform' ? 'e.g. Moved to platform 4' : 'Add a short detail (optional)')} maxLength={140} />
             <button type="button" className={btn} onClick={addReport}><Plus className="w-3.5 h-3.5" /> {p.addReport}</button>
             {stationReports.length === 0 ? (
               <p className={sub}>{p.noReports}</p>
@@ -319,10 +319,10 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
                 {stationReports.map((r) => (
                   <li key={r.id} className="rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2.5 text-xs space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={`${chip} bg-[#D97706]/15 text-[#92400E]`}>{REPORT_LABELS[r.type]}{r.level ? ` · ${r.level}` : ''}</span>
-                      <span className="text-[#1B3A5C]/65">{ago(r.createdAt)} · expires {ago(r.expiresAt - REPORT_TTL_MS).replace('ago', '')}from report</span>
+                      <span className={`${chip} bg-[#D97706]/15 text-[#92400E]`}>{tr(lang, REPORT_LABELS[r.type])}{r.level ? ` · ${tr(lang, r.level)}` : ''}</span>
+                      <span className="text-[#1B3A5C]/65">{tr(lang, ago(r.createdAt))} · {tr(lang, `expires ${ago(r.expiresAt - REPORT_TTL_MS)} from report`)}</span>
                     </div>
-                    <p className="text-[#0E2238] font-medium">{r.detail}</p>
+                    <p className="text-[#0E2238] font-medium">{tr(lang, r.detail)}</p>
                     <div className="flex gap-2">
                       <button type="button" className={btnGhost} disabled={r.confirmedByMe}
                         onClick={() => {
@@ -336,7 +336,7 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
                         <CheckCircle2 className="w-3.5 h-3.5" /> {r.confirmedByMe ? `${p.confirmed} (${r.confirmations})` : `${p.iSeeThis} (${r.confirmations})`}
                       </button>
                       {r.source === 'on-device' && (
-                        <button type="button" className={btnGhost} aria-label="Delete report"
+                        <button type="button" className={btnGhost} aria-label={tr(lang, 'Delete report')}
                           onClick={() => persistReports(reports.filter((x) => x.id !== r.id))}><Trash2 className="w-3.5 h-3.5" /></button>
                       )}
                     </div>
@@ -351,21 +351,21 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
             <div className={card}>
               <h4 className={h3}><CloudFog className="w-4 h-4 text-[#0D9488]" /> {p.weatherTitle}</h4>
               {weatherState === 'loading' && <div className="space-y-2" aria-busy="true"><Skel className="h-4 w-2/3" /><Skel className="h-4 w-1/2" /><Skel className="h-10 w-full" /></div>}
-              {weatherState === 'nocoords' && <p className={sub}>Weather needs station coordinates, which we don’t have for {ic} yet. Check the map links in Station Companion instead.</p>}
-              {weatherState === 'error' && <p className={sub}>Weather service didn’t respond. Your train verdict above is unaffected — try again in a few minutes.</p>}
+              {weatherState === 'nocoords' && <p className={sub}>{tf(lang, 'Weather needs station coordinates, which we don’t have for {0} yet. Check the map links in Station Companion instead.', ic)}</p>}
+              {weatherState === 'error' && <p className={sub}>{tr(lang, 'Weather service didn’t respond. Your train verdict above is unaffected — try again in a few minutes.')}</p>}
               {weatherState === 'ok' && weather && risk && (
                 <>
                   <div className="flex flex-wrap gap-1.5">
-                    <span className={`${chip} ${risk.level === 'High' ? 'bg-rose-100 text-rose-900' : risk.level === 'Moderate' ? 'bg-amber-100 text-amber-950' : 'bg-emerald-100 text-emerald-900'}`}>Disruption risk: {risk.level}</span>
-                    <span className={`${chip} bg-[#1B3A5C]/10 text-[#0E2238]`}>{WMO[weather.code] || 'Weather'} · {Math.round(weather.tempC)}°C</span>
-                    <span className={`${chip} bg-[#1B3A5C]/10 text-[#0E2238]`}>Visibility {(weather.visibilityM / 1000).toFixed(1)} km</span>
-                    <span className={`${chip} bg-[#1B3A5C]/10 text-[#0E2238]`}>Humidity {weather.humidity}% · Wind {Math.round(weather.windKmh)} km/h</span>
-                    {typeof weather.precipProb === 'number' && <span className={`${chip} bg-[#1B3A5C]/10 text-[#0E2238]`}>Rain chance {weather.precipProb}%</span>}
+                    <span className={`${chip} ${risk.level === 'High' ? 'bg-rose-100 text-rose-900' : risk.level === 'Moderate' ? 'bg-amber-100 text-amber-950' : 'bg-emerald-100 text-emerald-900'}`}>{tf(lang, 'Disruption risk: {0}', tr(lang, risk.level))}</span>
+                    <span className={`${chip} bg-[#1B3A5C]/10 text-[#0E2238]`}>{tr(lang, WMO[weather.code] || 'Weather')} · {Math.round(weather.tempC)}°C</span>
+                    <span className={`${chip} bg-[#1B3A5C]/10 text-[#0E2238]`}>{tf(lang, 'Visibility {0} km', (weather.visibilityM / 1000).toFixed(1))}</span>
+                    <span className={`${chip} bg-[#1B3A5C]/10 text-[#0E2238]`}>{tf(lang, 'Humidity {0}% · Wind {1} km/h', weather.humidity, Math.round(weather.windKmh))}</span>
+                    {typeof weather.precipProb === 'number' && <span className={`${chip} bg-[#1B3A5C]/10 text-[#0E2238]`}>{tf(lang, 'Rain chance {0}%', weather.precipProb)}</span>}
                   </div>
-                  <p className="text-xs font-bold text-[#0E2238]">{risk.label} at {icName}</p>
-                  <p className={sub}>{risk.advice}</p>
-                  {destWeather && dest && <p className={sub}>Destination {result.destinationName || dest}: {WMO[destWeather.code] || 'Weather'}, {Math.round(destWeather.tempC)}°C, visibility {(destWeather.visibilityM / 1000).toFixed(1)} km.</p>}
-                  <p className="text-[11px] text-[#1B3A5C]/60">Live forecast via Open-Meteo, updated {ago(weather.fetchedAt)}. Forecast, not a guarantee.</p>
+                  <p className="text-xs font-bold text-[#0E2238]">{tf(lang, '{0} at {1}', tr(lang, risk.label), icName)}</p>
+                  <p className={sub}>{tr(lang, risk.advice)}</p>
+                  {destWeather && dest && <p className={sub}>{tf(lang, 'Destination {0}: {1}, {2}°C, visibility {3} km.', result.destinationName || dest, tr(lang, WMO[destWeather.code] || 'Weather'), Math.round(destWeather.tempC), (destWeather.visibilityM / 1000).toFixed(1))}</p>}
+                  <p className="text-[11px] text-[#1B3A5C]/60">{tf(lang, 'Live forecast via Open-Meteo, updated {0}. Forecast, not a guarantee.', tr(lang, ago(weather.fetchedAt)))}</p>
                 </>
               )}
             </div>
@@ -373,21 +373,21 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
             {/* 2 crowd deepened */}
             <div className={card}>
               <h4 className={h3}><Users className="w-4 h-4 text-[#D97706]" /> {p.crowdTitle}</h4>
-              <p className="text-xs text-[#0E2238]">Crowd estimate at {ic}: <strong>{crowd.level}</strong> · transfer walk ≈ <strong>{crowd.walkMinutes} min</strong>{crowd.extraMinutes > 0 ? <> (<strong>+{crowd.extraMinutes} min</strong> due to crowd)</> : ''} <span className="text-[#1B3A5C]/65">(estimate)</span></p>
+              <p className="text-xs text-[#0E2238]">{tf(lang, 'Crowd estimate at {0}:', ic)} <strong>{tr(lang, crowd.level)}</strong> · {tf(lang, 'transfer walk ≈')} <strong>{crowd.walkMinutes} min</strong>{crowd.extraMinutes > 0 ? <> (<strong>+{crowd.extraMinutes} min</strong> {tf(lang, 'due to crowd')})</> : ''} <span className="text-[#1B3A5C]/65">({tr(lang, 'estimate')})</span></p>
               <ul className="space-y-1">
                 {crowd.factors.map((f, i) => (
-                  <li key={i} className="flex justify-between gap-2 text-xs text-[#1B3A5C]/85"><span>{f.label}</span><span className="font-mono font-bold">{f.effect}</span></li>
+                  <li key={i} className="flex justify-between gap-2 text-xs text-[#1B3A5C]/85"><span>{tr(lang, f.label)}</span><span className="font-mono font-bold">{f.effect}</span></li>
                 ))}
               </ul>
-              <p className={sub}>Now factors station size, peak hours, weekend, your passenger reports and live weather. Add a crowding report to sharpen it.</p>
+              <p className={sub}>{tr(lang, 'Now factors station size, peak hours, weekend, your passenger reports and live weather. Add a crowding report to sharpen it.')}</p>
             </div>
 
             {/* 4 platform intelligence */}
             <div className={card}>
               <h4 className={h3}><Sparkles className="w-4 h-4 text-[#D97706]" /> {p.platformIntel}</h4>
-              <p className="text-xs font-bold text-[#0E2238]">{platformImpact.title}</p>
-              <p className={sub}>{platformImpact.body}</p>
-              <p className={sub}>Your buffer after transfer: <strong className="text-[#0E2238]">{result.remainingBufferMinutes} min</strong>. {platformImpact.extra > result.remainingBufferMinutes ? 'Platform walk alone may eat the buffer — move fast and keep watch alerts on; we alert you if the platform changes while watching.' : 'Buffer covers the platform walk. Keep watch alerts on — we alert you if the platform changes while watching.'}</p>
+              <p className="text-xs font-bold text-[#0E2238]">{tr(lang, platformImpact.title)}</p>
+              <p className={sub}>{tr(lang, platformImpact.body)}</p>
+              <p className={sub}>{tr(lang, 'Your buffer after transfer:')} <strong className="text-[#0E2238]">{result.remainingBufferMinutes} min</strong>. {platformImpact.extra > result.remainingBufferMinutes ? tr(lang, 'Platform walk alone may eat the buffer — move fast and keep watch alerts on; we alert you if the platform changes while watching.') : tr(lang, 'Buffer covers the platform walk. Keep watch alerts on — we alert you if the platform changes while watching.')}</p>
             </div>
           </div>
         </div>
@@ -398,7 +398,7 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
           {/* 6 station companion */}
           <div className={card}>
             <h4 className={h3}><MapPin className="w-4 h-4 text-[#0D9488]" /> {p.stationCompanion} — {icName}</h4>
-            <p className={sub}>General guidance for Indian stations (exact locations vary — confirm on station boards / enquiry). Tap a facility to see it on Google Maps.</p>
+            <p className={sub}>{tr(lang, 'General guidance for Indian stations (exact locations vary — confirm on station boards / enquiry). Tap a facility to see it on Google Maps.')}</p>
             <div className="grid grid-cols-2 gap-2">
               {[
                 ['Washrooms', 'Usually on main platforms & waiting areas'],
@@ -412,8 +412,8 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
               ].map(([name, hint]) => (
                 <a key={name} href={mapsSearch(name)} target="_blank" rel="noreferrer"
                   className="rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2.5 hover:bg-[#EEF2F7] transition">
-                  <span className="block text-xs font-extrabold text-[#0E2238]">{name} ↗</span>
-                  <span className="block text-[11px] text-[#1B3A5C]/70 mt-0.5">{hint}</span>
+                  <span className="block text-xs font-extrabold text-[#0E2238]">{tr(lang, name)} ↗</span>
+                  <span className="block text-[11px] text-[#1B3A5C]/70 mt-0.5">{tr(lang, hint)}</span>
                 </a>
               ))}
             </div>
@@ -424,22 +424,22 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
           <div className={card}>
             <h4 className={h3}><ShieldCheck className="w-4 h-4 text-[#0D9488]" /> {p.safeWaiting} {isNight && <span className={`${chip} bg-[#0E2238] text-[#F8FAFC]`}><Moon className="w-3 h-3" /> {p.nightMode}</span>}</h4>
             <ul className="space-y-1.5 text-xs text-[#1B3A5C]/90 leading-relaxed list-disc pl-4">
-              <li>Wait near the <strong>enquiry counter, help desk or RPF post</strong> — staffed, well-lit areas.</li>
-              <li>Prefer the <strong>main waiting room / ladies waiting room</strong> over empty platform ends.</li>
-              <li>Stay where other passengers and CCTV are present; avoid isolated foot-over-bridge corners.</li>
-              <li>Keep phone charged, luggage close, and share your live status with your trusted circle.</li>
-              {isNight && <li><strong>Night:</strong> avoid leaving the station alone for unknown hotels/cabs; use prepaid counters and share cab details with family before starting.</li>}
-              {isNight && <li><strong>Night:</strong> if the station feels deserted, sit near the station master’s office and inform staff you are waiting for {result.train2Number}.</li>}
+              <li>{tr(lang, 'Wait near the')} <strong>{tr(lang, 'enquiry counter, help desk or RPF post')}</strong> {tr(lang, '— staffed, well-lit areas.')}</li>
+              <li>{tr(lang, 'Prefer the')} <strong>{tr(lang, 'main waiting room / ladies waiting room')}</strong> {tr(lang, 'over empty platform ends.')}</li>
+              <li>{tr(lang, 'Stay where other passengers and CCTV are present; avoid isolated foot-over-bridge corners.')}</li>
+              <li>{tr(lang, 'Keep phone charged, luggage close, and share your live status with your trusted circle.')}</li>
+              {isNight && <li><strong>{tr(lang, 'Night:')}</strong> {tr(lang, 'avoid leaving the station alone for unknown hotels/cabs; use prepaid counters and share cab details with family before starting.')}</li>}
+              {isNight && <li><strong>{tr(lang, 'Night:')}</strong> {tf(lang, 'if the station feels deserted, sit near the station master’s office and inform staff you are waiting for {0}.', result.train2Number)}</li>}
             </ul>
             <div className="flex flex-wrap gap-2">
-              <a href="tel:112" className={btn}><Phone className="w-3.5 h-3.5" /> Emergency 112</a>
+              <a href="tel:112" className={btn}><Phone className="w-3.5 h-3.5" /> {tr(lang, 'Emergency 112')}</a>
               <a href="tel:139" className={btnGhost}><Phone className="w-3.5 h-3.5" /> RailMadad 139</a>
               <a className={btnGhost} target="_blank" rel="noreferrer"
                 href={`https://wa.me/?text=${encodeURIComponent(`I am waiting at ${icName} (${ic}) for train ${result.train2Number}, departing ${result.train2EtdClock || '—'} IST${p2 ? ` from platform ${p2}` : ''}. Please stay in touch. — via FOG MODE`)}`}>
-                <MessageCircle className="w-3.5 h-3.5" /> Share waiting status
+                <MessageCircle className="w-3.5 h-3.5" /> {tr(lang, 'Share waiting status')}
               </a>
             </div>
-            <p className={sub}>Sharing is always started by you — nothing is sent automatically.</p>
+            <p className={sub}>{tr(lang, 'Sharing is always started by you — nothing is sent automatically.')}</p>
           </div>
         </div>
       )}
@@ -457,44 +457,44 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
                 <button key={key} type="button" aria-pressed={a11y[key]}
                   onClick={() => setA11y({ ...a11y, [key]: !a11y[key] })}
                   className={`px-3 py-2.5 rounded-xl text-xs font-bold border transition active:scale-[0.97] ${a11y[key] ? 'bg-[#0D9488] text-white border-[#0D9488]' : 'bg-white border-[#1B3A5C]/25 text-[#0E2238]'}`}>
-                  {label}
+                  {tr(lang, label)}
                 </button>
               ))}
             </div>
             {a11yExtra > 0 ? (
-              <p className="text-xs text-[#0E2238]">Plan <strong>+{a11yExtra} min</strong> extra transfer time at {ic}. Your current buffer is {result.remainingBufferMinutes} min — {result.remainingBufferMinutes >= a11yExtra ? 'that covers it.' : <strong className="text-rose-700">that may not be enough; consider the next connection or ask staff for help crossing.</strong>}</p>
-            ) : <p className={sub}>Select needs above to get a step-free transfer plan with extra time.</p>}
+              <p className="text-xs text-[#0E2238]">{tf(lang, 'Plan +{0} min extra transfer time at {1}. Your current buffer is {2} min —', a11yExtra, ic, result.remainingBufferMinutes)} {result.remainingBufferMinutes >= a11yExtra ? tr(lang, 'that covers it.') : <strong className="text-rose-700">{tr(lang, 'that may not be enough; consider the next connection or ask staff for help crossing.')}</strong>}</p>
+            ) : <p className={sub}>{tr(lang, 'Select needs above to get a step-free transfer plan with extra time.')}</p>}
             <ul className="space-y-1.5 text-xs text-[#1B3A5C]/90 leading-relaxed list-disc pl-4">
-              <li>Prefer <strong>lift / escalator / ramp</strong> over stairs — availability varies by station, confirm at the enquiry counter on arrival (general guidance, not station-specific data).</li>
-              {a11y.wheelchair && <li>Book <strong>wheelchair assistance</strong> in advance via IRCTC / station help desk, or call RailMadad 139 before arrival so staff can meet train {result.train1Number}.</li>}
-              {a11y.elderly && <li>Ask co-passengers/TTE for help alighting; keep medicines and water in hand baggage, not in the suitcase.</li>}
-              {a11y.lowVision && <li>Use voice alerts in the checker, and ask staff to guide you to platform {p2 || 'of your connection'}. This panel uses larger text while Low vision is on.</li>}
-              {a11y.heavyLuggage && <li>Licensed porters (coolies) are available at most large stations — agree the rate before handing over luggage.</li>}
-              <li>Board from the coach-position board area early; accessible coaches are usually near the guard/TTE end — confirm with staff.</li>
+              <li>{tr(lang, 'Prefer')} <strong>{tr(lang, 'lift / escalator / ramp')}</strong> {tr(lang, 'over stairs — availability varies by station, confirm at the enquiry counter on arrival (general guidance, not station-specific data).')}</li>
+              {a11y.wheelchair && <li>{tf(lang, 'Book wheelchair assistance in advance via IRCTC / station help desk, or call RailMadad 139 before arrival so staff can meet train {0}.', result.train1Number)}</li>}
+              {a11y.elderly && <li>{tr(lang, 'Ask co-passengers/TTE for help alighting; keep medicines and water in hand baggage, not in the suitcase.')}</li>}
+              {a11y.lowVision && <li>{tf(lang, 'Use voice alerts in the checker, and ask staff to guide you to platform {0}. This panel uses larger text while Low vision is on.', p2 || tr(lang, 'of your connection'))}</li>}
+              {a11y.heavyLuggage && <li>{tr(lang, 'Licensed porters (coolies) are available at most large stations — agree the rate before handing over luggage.')}</li>}
+              <li>{tr(lang, 'Board from the coach-position board area early; accessible coaches are usually near the guard/TTE end — confirm with staff.')}</li>
             </ul>
-            <a href="tel:139" className={btn}><Phone className="w-3.5 h-3.5" /> Book assistance — 139</a>
+            <a href="tel:139" className={btn}><Phone className="w-3.5 h-3.5" /> {tr(lang, 'Book assistance — 139')}</a>
           </div>
 
           {/* 8 cost guardian */}
           <div className={card}>
             <h4 className={h3}><Wallet className="w-4 h-4 text-[#D97706]" /> {p.costGuardian}</h4>
-            <p className={sub}>If the connection breaks at {ic}, compare your options. All figures are editable estimates.</p>
+            <p className={sub}>{tf(lang, 'If the connection breaks at {0}, compare your options. All figures are editable estimates.', ic)}</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-bold text-[#1B3A5C]">
-              <label>Wait (hours)<input type="number" min={0} className={input} value={waitHours} onChange={(e) => setWaitHours(Number(e.target.value))} /></label>
-              <label>Food ₹<input type="number" min={0} className={input} value={foodCost} onChange={(e) => setFoodCost(Number(e.target.value))} /></label>
-              <label>Hotel/room ₹<input type="number" min={0} className={input} value={hotelCost} onChange={(e) => setHotelCost(Number(e.target.value))} /></label>
-              <label>Cab km<input type="number" min={0} className={input} value={cabKm} onChange={(e) => setCabKm(Number(e.target.value))} /></label>
-              <label>Cab ₹/km<input type="number" min={0} className={input} value={cabRate} onChange={(e) => setCabRate(Number(e.target.value))} /></label>
+              <label>{tr(lang, 'Wait (hours)')}<input type="number" min={0} className={input} value={waitHours} onChange={(e) => setWaitHours(Number(e.target.value))} /></label>
+              <label>{tr(lang, 'Food ₹')}<input type="number" min={0} className={input} value={foodCost} onChange={(e) => setFoodCost(Number(e.target.value))} /></label>
+              <label>{tr(lang, 'Hotel/room ₹')}<input type="number" min={0} className={input} value={hotelCost} onChange={(e) => setHotelCost(Number(e.target.value))} /></label>
+              <label>{tr(lang, 'Cab km')}<input type="number" min={0} className={input} value={cabKm} onChange={(e) => setCabKm(Number(e.target.value))} /></label>
+              <label>{tr(lang, 'Cab ₹/km')}<input type="number" min={0} className={input} value={cabRate} onChange={(e) => setCabRate(Number(e.target.value))} /></label>
             </div>
-            {distKm > 0 && dest && <p className={sub}>Straight-line {ic} → {dest} ≈ {distKm} km (road distance will be more).</p>}
+            {distKm > 0 && dest && <p className={sub}>{tf(lang, 'Straight-line {0} → {1} ≈ {2} km (road distance will be more).', ic, dest, distKm)}</p>}
             <ul className="space-y-2">
               {costOptions.map((o, i) => (
                 <li key={o.name} className="rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <strong className="text-[#0E2238]">{o.name}</strong>
+                    <strong className="text-[#0E2238]">{tr(lang, o.name)}</strong>
                     <span className="font-mono font-extrabold text-[#0E2238] inline-flex items-center"><IndianRupee className="w-3.5 h-3.5" />{o.cost.toLocaleString('en-IN')}</span>
                   </div>
-                  <p className={sub}>{o.time} · {o.note}</p>
+                  <p className={sub}>{tr(lang, o.time)} · {tr(lang, o.note)}</p>
                   {i === 0 && <span className={`${chip} bg-emerald-100 text-emerald-900 mt-1`}>{p.cheapest}</span>}
                   {o.name.startsWith('Cab') && cabKm > 0 && cabKm <= 250 && <span className={`${chip} bg-[#D97706]/15 text-[#92400E] mt-1 ml-1`}>{p.fastest}</span>}
                 </li>
@@ -512,33 +512,33 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
             {verdictPrompt && (
               <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2.5 text-xs text-amber-950 flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>Connection status changed to <strong>{verdict}</strong>. Send an update to your circle? Nothing sends without your tap.
-                  <button type="button" className="ml-2 underline font-bold" onClick={() => setVerdictPrompt(false)}>Dismiss</button></span>
+                <span>{tf(lang, 'Connection status changed to {0}. Send an update to your circle? Nothing sends without your tap.', tr(lang, verdict))}
+                  <button type="button" className="ml-2 underline font-bold" onClick={() => setVerdictPrompt(false)}>{tr(lang, 'Dismiss')}</button></span>
               </div>
             )}
             <div className="flex gap-1.5">
               {(['progress', 'delayed', 'arrived'] as const).map((t) => (
                 <button key={t} type="button" onClick={() => setTemplate(t)}
-                  className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold capitalize transition ${template === t ? 'bg-[#0E2238] text-white' : 'bg-white border border-[#1B3A5C]/25 text-[#0E2238]'}`}>{t}</button>
+                  className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold capitalize transition ${template === t ? 'bg-[#0E2238] text-white' : 'bg-white border border-[#1B3A5C]/25 text-[#0E2238]'}`}>{tr(lang, t)}</button>
               ))}
             </div>
-            <p className="rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2.5 text-xs text-[#0E2238] leading-relaxed">{circleMsg}</p>
+            <p className="rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2.5 text-xs text-[#0E2238] leading-relaxed">{tr(lang, circleMsg)}</p>
             <div className="grid grid-cols-2 gap-2">
-              <input className={input} placeholder="Name" value={cName} onChange={(e) => setCName(e.target.value)} />
-              <input className={input} placeholder="Phone (with country code)" inputMode="tel" value={cPhone} onChange={(e) => setCPhone(e.target.value)} />
+              <input className={input} placeholder={tr(lang, 'Name')} value={cName} onChange={(e) => setCName(e.target.value)} />
+              <input className={input} placeholder={tr(lang, 'Phone (with country code)')} inputMode="tel" value={cPhone} onChange={(e) => setCPhone(e.target.value)} />
             </div>
             <button type="button" className={btn} disabled={!cName.trim() || cPhone.replace(/\D/g, '').length < 10}
               onClick={() => { persistCircle([...circle, { name: cName.trim(), phone: cPhone.replace(/[^\d+]/g, '') }]); setCName(''); setCPhone(''); }}>
               <Plus className="w-3.5 h-3.5" /> {p.addToCircle}
             </button>
-            {circle.length === 0 ? <p className={sub}>Add family/friends once — then one tap sends them a ready update. Stored only on this device.</p> : (
+            {circle.length === 0 ? <p className={sub}>{tr(lang, 'Add family/friends once — then one tap sends them a ready update. Stored only on this device.')}</p> : (
               <ul className="space-y-2">
                 {circle.map((c, i) => (
                   <li key={i} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2 text-xs">
                     <strong className="text-[#0E2238] mr-auto">{c.name}</strong>
                     <a className={btnGhost} target="_blank" rel="noreferrer" href={`https://wa.me/${c.phone.replace(/\D/g, '')}?text=${encodeURIComponent(circleMsg)}`}><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>
                     <a className={btnGhost} href={`sms:${c.phone}?&body=${encodeURIComponent(circleMsg)}`}>SMS</a>
-                    <button type="button" className={btnGhost} aria-label={`Remove ${c.name}`} onClick={() => persistCircle(circle.filter((_, j) => j !== i))}><Trash2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" className={btnGhost} aria-label={tf(lang, 'Remove {0}', c.name)} onClick={() => persistCircle(circle.filter((_, j) => j !== i))}><Trash2 className="w-3.5 h-3.5" /></button>
                   </li>
                 ))}
               </ul>
@@ -549,40 +549,40 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
           <div className={card}>
             <h4 className={h3}><Briefcase className="w-4 h-4 text-[#D97706]" /> {p.lostFound}</h4>
             <div className="grid grid-cols-2 gap-2">
-              <input className={input} placeholder="Lost item *" value={lf.item} onChange={(e) => setLf({ ...lf, item: e.target.value })} />
-              <input className={input} placeholder="Coach / seat" value={lf.coach} onChange={(e) => setLf({ ...lf, coach: e.target.value })} />
-              <input className={input} placeholder="Station" value={lf.station} onChange={(e) => setLf({ ...lf, station: e.target.value })} />
-              <input className={input} placeholder="Approx time" value={lf.time} onChange={(e) => setLf({ ...lf, time: e.target.value })} />
-              <input className={`${input} col-span-2`} placeholder="Description (colour, brand, contents)" value={lf.desc} onChange={(e) => setLf({ ...lf, desc: e.target.value })} />
-              <input className={`${input} col-span-2`} placeholder="Your contact number" inputMode="tel" value={lf.contact} onChange={(e) => setLf({ ...lf, contact: e.target.value })} />
+              <input className={input} placeholder={tr(lang, 'Lost item *')} value={lf.item} onChange={(e) => setLf({ ...lf, item: e.target.value })} />
+              <input className={input} placeholder={tr(lang, 'Coach / seat')} value={lf.coach} onChange={(e) => setLf({ ...lf, coach: e.target.value })} />
+              <input className={input} placeholder={tr(lang, 'Station')} value={lf.station} onChange={(e) => setLf({ ...lf, station: e.target.value })} />
+              <input className={input} placeholder={tr(lang, 'Approx time')} value={lf.time} onChange={(e) => setLf({ ...lf, time: e.target.value })} />
+              <input className={`${input} col-span-2`} placeholder={tr(lang, 'Description (colour, brand, contents)')} value={lf.desc} onChange={(e) => setLf({ ...lf, desc: e.target.value })} />
+              <input className={`${input} col-span-2`} placeholder={tr(lang, 'Your contact number')} inputMode="tel" value={lf.contact} onChange={(e) => setLf({ ...lf, contact: e.target.value })} />
             </div>
             <pre className="whitespace-pre-wrap rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2.5 text-[11px] text-[#0E2238] leading-relaxed">{lostText}</pre>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btn} disabled={!lf.item.trim()} onClick={() => copyText(lostText, 'lost')}>
                 <Copy className="w-3.5 h-3.5" /> {copied === 'lost' ? p.copied : p.copyComplaint}
               </button>
-              <a href="tel:139" className={btnGhost}><Phone className="w-3.5 h-3.5" /> Call RailMadad 139</a>
+              <a href="tel:139" className={btnGhost}><Phone className="w-3.5 h-3.5" /> {tr(lang, 'Call RailMadad 139')}</a>
               <button type="button" className={btnGhost} disabled={!lf.item.trim()}
                 onClick={() => { const next = [{ id: `lost_${Date.now()}`, item: lf.item.trim(), status: 'reported' as const, createdAt: Date.now(), text: lostText }, ...lost]; setLost(next); save(LOST_KEY, next); }}>
                 {p.saveReport}
               </button>
             </div>
             <ul className="space-y-1 text-xs text-[#1B3A5C]/85 list-disc pl-4">
-              <li>Report immediately — the train may still be reachable via the next station.</li>
-              <li>Keep your PNR/ticket ready; note coach and seat exactly.</li>
-              <li>For valuables, also file a GRP complaint at the station.</li>
+              <li>{tr(lang, 'Report immediately — the train may still be reachable via the next station.')}</li>
+              <li>{tr(lang, 'Keep your PNR/ticket ready; note coach and seat exactly.')}</li>
+              <li>{tr(lang, 'For valuables, also file a GRP complaint at the station.')}</li>
             </ul>
             {lost.length > 0 && (
               <ul className="space-y-2">
                 {lost.map((l) => (
                   <li key={l.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/80 border border-[#1B3A5C]/12 px-3 py-2 text-xs">
                     <strong className="text-[#0E2238] mr-auto">{l.item}</strong>
-                    <span className="text-[#1B3A5C]/65">{ago(l.createdAt)}</span>
+                    <span className="text-[#1B3A5C]/65">{tr(lang, ago(l.createdAt))}</span>
                     <select className="rounded-lg border border-[#1B3A5C]/25 bg-white px-2 py-1 text-xs font-bold" value={l.status}
                       onChange={(e) => { const next = lost.map((x) => x.id === l.id ? { ...x, status: e.target.value as typeof l.status } : x); setLost(next); save(LOST_KEY, next); }}>
-                      <option value="reported">Reported</option><option value="found">Found</option><option value="closed">Closed</option>
+                      <option value="reported">{tr(lang, 'Reported')}</option><option value="found">{tr(lang, 'Found')}</option><option value="closed">{tr(lang, 'Closed')}</option>
                     </select>
-                    <button type="button" className={btnGhost} onClick={() => copyText(l.text, l.id)}><Copy className="w-3.5 h-3.5" />{copied === l.id ? 'Copied' : ''}</button>
+                    <button type="button" className={btnGhost} onClick={() => copyText(l.text, l.id)}><Copy className="w-3.5 h-3.5" />{copied === l.id ? tr(lang, 'Copied') : ''}</button>
                   </li>
                 ))}
               </ul>
@@ -593,7 +593,7 @@ export function CarePanel({ result, lang }: { result: CustomInterchangeResult; l
 
       <p className="flex items-start gap-1.5 text-[11px] text-[#1B3A5C]/65">
         <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
-        Passenger Care estimates are guidance, not guarantees. {supabaseConfigured ? 'Shared reports are visible to other passengers; circle contacts and lost-found records stay on this device.' : 'Reports, circle contacts and lost-found records stay on this device.'}
+        {tr(lang, 'Passenger Care estimates are guidance, not guarantees.')} {tr(lang, supabaseConfigured ? 'Shared reports are visible to other passengers; circle contacts and lost-found records stay on this device.' : 'Reports, circle contacts and lost-found records stay on this device.')}
       </p>
     </section>
   );

@@ -17,7 +17,7 @@ import {
 import type { CustomInterchangeResult } from '../../context/FogModeContext';
 import type { LiveStopInfo } from '../../types/fogMode';
 import { resolveStationCode, searchStations, stationName } from './stations';
-import { panelStrings, SPEECH_LANG, stringsFor, type FogLang } from './i18n';
+import { panelStrings, SPEECH_LANG, stringsFor, tr, tf, type FogLang } from './i18n';
 import { pushConfigured, subscribeToPush, unsubscribeFromPush } from './supabase';
 import { SmartPanel } from './FogSmart';
 const CarePanel = React.lazy(() => import('./FogCare').then((m) => ({ default: m.CarePanel })));
@@ -171,7 +171,7 @@ function RailwayRadar({ result, lang }: { result: CustomInterchangeResult; lang:
         <div className="font-display font-bold text-sm text-[#0E2238] flex items-center gap-2">
           <Radar className="w-4 h-4 text-[#0F766E]" /> {t.radar}
         </div>
-        <p className="mt-1">Map coordinates were not included in this live response.</p>
+        <p className="mt-1">{tr(lang, 'Map coordinates were not included in this live response.')}</p>
       </div>
     );
   }
@@ -233,7 +233,7 @@ function RailwayRadar({ result, lang }: { result: CustomInterchangeResult; lang:
                     lng: trainStop.lng,
                     label: result.train1Number,
                     sublabel:
-                      result.train1DelayMinutes > 0 ? `+${result.train1DelayMinutes}m` : 'ON TIME'
+                      result.train1DelayMinutes > 0 ? `+${result.train1DelayMinutes}m` : tr(lang, 'ON TIME')
                   }
                 ]
               : []
@@ -242,18 +242,18 @@ function RailwayRadar({ result, lang }: { result: CustomInterchangeResult; lang:
           overlay={
             <div className="absolute top-2 left-12 z-[500] flex flex-wrap gap-1.5 max-w-[75%] pointer-events-none">
               <span className="rounded-full bg-[#0E2238]/92 text-[#F8FAFC] border border-[#D97706]/60 px-2.5 py-1 text-[10px] font-mono font-bold shadow">
-                {result.train1Number} · {result.interchangeCode} interchange · {result.availableConnectionMinutes}m conn / {result.requiredTransferMinutes}m walk
+                {result.train1Number} · {tf(lang, '{0} interchange', result.interchangeCode)} · {result.availableConnectionMinutes}m conn / {result.requiredTransferMinutes}m walk
               </span>
             </div>
           }
         />
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[11px] text-[#1B3A5C]/75">
-        <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#0D9488] mr-1" />Passed</span>
-        <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#F8FAFC] border border-[#1B3A5C] mr-1" />Upcoming</span>
-        <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#D97706] mr-1" />{result.interchangeCode} interchange</span>
+        <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#0D9488] mr-1" />{tr(lang, 'Passed')}</span>
+        <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#F8FAFC] border border-[#1B3A5C] mr-1" />{tr(lang, 'Upcoming')}</span>
+        <span><span className="inline-block w-2.5 h-2.5 rounded-full bg-[#D97706] mr-1" />{tf(lang, '{0} interchange', result.interchangeCode)}</span>
         <span>{result.train1CurrentStation}</span>
-        <span className="text-[#1B3A5C]/55">Drag to pan · tap a station for timings</span>
+        <span className="text-[#1B3A5C]/55">{tr(lang, 'Drag to pan · tap a station for timings')}</span>
       </div>
     </div>
   );
@@ -297,7 +297,7 @@ function RecoveryTimeline({
         `/api/routes-between?from=${encodeURIComponent(result.interchangeCode)}&to=${encodeURIComponent(dest)}&date=${date}`
       );
       const body = await res.json();
-      if (!res.ok || !body.ok) throw new Error(body.error || 'Alternatives unavailable right now.');
+      if (!res.ok || !body.ok) throw new Error(body.error || tr(lang, 'Alternatives unavailable right now.'));
       const depMs = result.train2DepIso ? new Date(result.train2DepIso).getTime() : Date.now();
       const list: AltRoute[] = (body.routes || [])
         .filter((r: AltRoute) => r.legs?.[0]?.trainNumber !== result.train2Number)
@@ -310,7 +310,7 @@ function RecoveryTimeline({
       setRoutes(list);
       setProvider(body.provider);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Alternatives unavailable right now.');
+      setError(e instanceof Error ? e.message : tr(lang, 'Alternatives unavailable right now.'));
     } finally {
       setLoading(false);
     }
@@ -344,7 +344,7 @@ function RecoveryTimeline({
         <li className="flex gap-2">
           <span className="mt-1 w-2 h-2 rounded-full bg-[#0D9488] shrink-0" />
           <span>
-            {result.train1Number} reaches {result.interchangeName} around{' '}
+            {tf(lang, '{0} reaches {1} around', result.train1Number, result.interchangeName)}{' '}
             <strong>{result.interchangeEtaClock || '—'} IST</strong>
             {result.interchangePlatform ? ` · ${t.platform} ${result.interchangePlatform}` : ''}
           </span>
@@ -352,18 +352,18 @@ function RecoveryTimeline({
         <li className="flex gap-2">
           <span className="mt-1 w-2 h-2 rounded-full bg-[#D97706] shrink-0" />
           <span>
-            Transfer needs ~{result.requiredTransferMinutes} min · gap {result.availableConnectionMinutes} min ·{' '}
+            {tf(lang, 'Transfer needs ~{0} min · gap {1} min ·', result.requiredTransferMinutes, result.availableConnectionMinutes)}{' '}
             {result.remainingBufferMinutes >= 0
-              ? `+${result.remainingBufferMinutes} min spare`
-              : `${Math.abs(result.remainingBufferMinutes)} min short`}
+              ? tf(lang, '+{0} min spare', result.remainingBufferMinutes)
+              : tf(lang, '{0} min short', Math.abs(result.remainingBufferMinutes))}
           </span>
         </li>
         <li className="flex gap-2">
           <span className="mt-1 w-2 h-2 rounded-full bg-[#1B3A5C] shrink-0" />
           <span>
-            {result.train2Number} departs {result.interchangeCode} at{' '}
+            {tf(lang, '{0} departs {1} at', result.train2Number, result.interchangeCode)}{' '}
             <strong>{result.train2EtdClock || '—'} IST</strong>
-            {dest ? ` towards ${dest}` : ''}
+            {dest ? ` ${tf(lang, 'towards {0}', dest)}` : ''}
           </span>
         </li>
       </ol>
@@ -380,7 +380,7 @@ function RecoveryTimeline({
       )}
       {loading && <RoutesSkeleton />}
       {error && (
-        <p className="mt-3 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{error}</p>
+        <p className="mt-3 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{tr(lang, error)}</p>
       )}
       {routes !== null && routes.length === 0 && !loading && (
         <p className="mt-3 text-xs text-[#1B3A5C]/75">{t.noAlternatives}</p>
@@ -434,7 +434,7 @@ export function EmergencyCard({ lang }: { lang: FogLang }) {
           href="tel:112"
           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-[#1B3A5C]/25 text-[#0E2238] text-xs font-bold hover:bg-[#EEF2F7] transition"
         >
-          <Phone className="w-3.5 h-3.5" /> Emergency 112
+          <Phone className="w-3.5 h-3.5" /> {tr(lang, 'Emergency 112')}
         </a>
       </div>
       <p className="text-xs leading-relaxed text-[#1B3A5C] mt-3">{t.missedGuidance}</p>
@@ -454,7 +454,7 @@ export function PnrChecker({ lang }: { lang: FogLang }) {
   const check = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{10}$/.test(pnr)) {
-      setError('Enter a valid 10-digit PNR number.');
+      setError(tr(lang, 'Enter a valid 10-digit PNR number.'));
       return;
     }
     setLoading(true);
@@ -463,10 +463,10 @@ export function PnrChecker({ lang }: { lang: FogLang }) {
     try {
       const res = await fetch(`/api/pnr?pnr=${encodeURIComponent(pnr)}`);
       const body = await res.json();
-      if (!res.ok || !body.ok) throw new Error(body.error || 'PNR status unavailable right now.');
+      if (!res.ok || !body.ok) throw new Error(body.error || tr(lang, 'PNR status unavailable right now.'));
       setData(body);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'PNR status unavailable right now.');
+      setError(err instanceof Error ? err.message : tr(lang, 'PNR status unavailable right now.'));
     } finally {
       setLoading(false);
     }
@@ -497,7 +497,7 @@ export function PnrChecker({ lang }: { lang: FogLang }) {
       {loading && <PnrSkeleton />}
       {error && (
         <p className="mt-3 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 flex gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0" /> {error}
+          <AlertTriangle className="w-4 h-4 shrink-0" /> {tr(lang, error)}
         </p>
       )}
       {d && (
@@ -526,7 +526,7 @@ export function PnrChecker({ lang }: { lang: FogLang }) {
             <ul className="space-y-1">
               {d.passengers.map((p: any, i: number) => (
                 <li key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-white border border-[#1B3A5C]/10 px-3 py-2">
-                  <span className="font-semibold text-[#0E2238]">Passenger {i + 1}</span>
+                  <span className="font-semibold text-[#0E2238]">{tf(lang, 'Passenger {0}', i + 1)}</span>
                   <span className="font-mono text-[#1B3A5C]">
                     {p.bookingStatus || '—'} → <strong className="text-[#0E2238]">{p.currentStatus || '—'}</strong>
                     {p.coach ? ` · ${p.coach}` : ''}
@@ -611,10 +611,10 @@ function SeatCheck({ train, from, to, date, lang }: { train: string; from: strin
       </button>
       {state === 'ok' && info?.classes?.map((c: any) => (
         <span key={c.classCode} className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${c.status === 'AVAILABLE' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950'}`}>
-          {c.classCode}: {c.statusText}{typeof c.fare === 'number' ? ` · ₹${c.fare}` : ''}{typeof c.confirmationProbability === 'number' ? ` · ${c.confirmationProbability}% confirm` : ''}
+          {c.classCode}: {c.statusText}{typeof c.fare === 'number' ? ` · ₹${c.fare}` : ''}{typeof c.confirmationProbability === 'number' ? ` · ${c.confirmationProbability}% ${tr(lang, 'confirm')}` : ''}
         </span>
       ))}
-      {state === 'ok' && <span className="text-[10px] text-[#1B3A5C]/60">via {info.provider}{info.cached ? ' · cached' : ''}</span>}
+      {state === 'ok' && <span className="text-[10px] text-[#1B3A5C]/60">{tr(lang, 'via')} {info.provider}{info.cached ? ` · ${tr(lang, 'cached')}` : ''}</span>}
       {state === 'error' && (
         <span className="text-[11px] text-[#1B3A5C]/80">{p.seatsUnavailable}{' '}
           <a className="underline font-bold" href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noreferrer">{p.bookIrctc} ↗</a>
@@ -718,7 +718,7 @@ export function ResultExtras({
             const prevVerdict = verdictOf(prev);
             const nextVerdict = verdictOf(next);
             if (next.train1Cancelled && !prev.train1Cancelled) {
-              pushAlert('P1', `Train ${next.train1Number} is reported cancelled.`);
+              pushAlert('P1', tf(lang, 'Train {0} is reported cancelled.', next.train1Number));
             } else if (nextVerdict === 'missed' && prevVerdict !== 'missed') {
               pushAlert('P1', `${t.missed} at ${next.interchangeCode}. ${t.shortBy(Math.abs(next.remainingBufferMinutes))}`);
             } else if (
@@ -735,7 +735,7 @@ export function ResultExtras({
             } else if (Math.abs(next.train1DelayMinutes - prev.train1DelayMinutes) >= 10) {
               pushAlert(
                 'P2',
-                `Delay changed: ${next.train1Number} now ${next.train1DelayMinutes > 0 ? `+${next.train1DelayMinutes} min` : t.onTime}.`
+                tf(lang, 'Delay changed: {0} now {1}.', next.train1Number, next.train1DelayMinutes > 0 ? `+${next.train1DelayMinutes} min` : t.onTime)
               );
             } else if (next.train1DelayMinutes !== prev.train1DelayMinutes) {
               pushAlert(
@@ -743,7 +743,7 @@ export function ResultExtras({
                 `${next.train1Number} ${t.delay}: ${next.train1DelayMinutes > 0 ? `+${next.train1DelayMinutes} min` : t.onTime}.`
               );
             } else {
-              pushAlert('P4', `${next.train1Number} checked — no change. ${verdictText}.`);
+              pushAlert('P4', tf(lang, '{0} checked — no change. {1}.', next.train1Number, verdictText));
             }
             prevRef.current = next;
           } catch {
@@ -796,7 +796,7 @@ export function ResultExtras({
               </span>
               {updatedAgo !== undefined && (
                 <span className="px-2 py-0.5 rounded-full bg-white/70 font-mono text-[10px] font-bold">
-                  {t.updated} {updatedAgo === 0 ? 'just now' : `${updatedAgo}m ago`}
+                  {t.updated} {updatedAgo === 0 ? tr(lang, 'just now') : tf(lang, '{0}m ago', updatedAgo)}
                 </span>
               )}
             </div>

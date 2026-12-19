@@ -17,7 +17,7 @@ import { PnrChecker, ResultExtras, StationAutocomplete } from './fog/FogExtras';
 import { ResultSkeleton } from './fog/Skeleton';
 import { LAST_RESULT_KEY } from './fog/FogSmart';
 import { resolveStationCode } from './fog/stations';
-import { LANG_LABELS, loadLang, saveLang, stringsFor, type FogLang } from './fog/i18n';
+import { LANG_LABELS, loadLang, saveLang, stringsFor, tr, tf, type FogLang } from './fog/i18n';
 
 interface SavedCheck {
   id: string;
@@ -209,7 +209,7 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
             {onDelete && (
               <button
                 type="button"
-                aria-label="Delete saved check"
+                aria-label={tr(lang, 'Delete saved check')}
                 onClick={() => onDelete(c.id)}
                 className="p-0.5 rounded-full hover:bg-white text-[#1B3A5C]/60"
               >
@@ -228,7 +228,7 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full bg-[#D97706] text-[#F8FAFC] font-mono text-[10px] font-bold uppercase tracking-wider">
-                CUSTOM TRAIN &amp; INTERCHANGE CALCULATOR
+                {tr(lang, 'CUSTOM TRAIN & INTERCHANGE CALCULATOR')}
               </span>
               {liveQuota?.remaining !== undefined && (
                 <span className="px-2 py-0.5 rounded-full bg-[#0D9488]/20 text-[#115E59] font-mono text-[11px] font-bold">
@@ -245,7 +245,7 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
           <div
             className="flex rounded-full bg-[#EEF2F7] border border-[#1B3A5C]/15 p-0.5"
             role="group"
-            aria-label="Language"
+            aria-label={tr(lang, 'Language')}
           >
             {(Object.keys(LANG_LABELS) as FogLang[]).map((l) => (
               <button
@@ -286,9 +286,9 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
                 onChange={(e) => setTrain1StartDay(Number(e.target.value))}
                 className="w-full rounded-lg bg-white border border-[#1B3A5C]/15 px-2.5 py-1.5 text-[11px] text-[#1B3A5C]"
               >
-                <option value={0}>Started Today (0)</option>
-                <option value={1}>Started Yesterday (1)</option>
-                <option value={2}>Started 2 Days Ago (2)</option>
+                <option value={0}>{tr(lang, 'Started Today (0)')}</option>
+                <option value={1}>{tr(lang, 'Started Yesterday (1)')}</option>
+                <option value={2}>{tr(lang, 'Started 2 Days Ago (2)')}</option>
               </select>
             </div>
 
@@ -325,13 +325,13 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
                   onChange={(e) => setTrain2StartDay(Number(e.target.value))}
                   className="w-full rounded-lg bg-white border border-[#1B3A5C]/15 px-2.5 py-1.5 text-[11px] text-[#1B3A5C]"
                 >
-                  <option value={0}>Train 2 Today (0)</option>
-                  <option value={1}>Train 2 Yesterday (1)</option>
-                  <option value={2}>Train 2 2 Days Ago (2)</option>
+                  <option value={0}>{tr(lang, 'Train 2 Today (0)')}</option>
+                  <option value={1}>{tr(lang, 'Train 2 Yesterday (1)')}</option>
+                  <option value={2}>{tr(lang, 'Train 2 2 Days Ago (2)')}</option>
                 </select>
               ) : (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-mono text-[#1B3A5C]/70 whitespace-nowrap">Departs:</span>
+                  <span className="text-[10px] font-mono text-[#1B3A5C]/70 whitespace-nowrap">{tr(lang, 'Departs:')}</span>
                   <input
                     type="time"
                     value={train2ManualDepClock}
@@ -358,7 +358,7 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
                   onChange={(e) => setFetchTrain2Live(e.target.checked)}
                   className="accent-[#1B3A5C]"
                 />
-                <span>Fetch Train 2 live too ({fetchTrain2Live ? '2' : '1'} API call)</span>
+                <span>{tf(lang, 'Fetch Train 2 live too ({0} API call)', fetchTrain2Live ? '2' : '1')}</span>
               </label>
             </div>
           </div>
@@ -372,7 +372,7 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
                 className="accent-[#D97706]"
               />
               <BellRing className="w-3.5 h-3.5 text-[#D97706]" />
-              Trigger instant Browser &amp; In-App Delay Alert
+              {tr(lang, 'Trigger instant Browser & In-App Delay Alert')}
             </label>
 
             <button
@@ -398,21 +398,20 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
         {!result && lastSaved && (
           <div className="p-3.5 rounded-xl bg-[#EEF2F7] border border-[#1B3A5C]/20 text-xs text-[#0E2238] flex flex-wrap items-center justify-between gap-2 rise-in">
             <span>
-              <strong>Offline Journey Protection:</strong> last known check {lastSaved.result.train1Number} → {lastSaved.result.interchangeCode} → {lastSaved.result.train2Number},
-              saved {Math.max(0, Math.round((Date.now() - lastSaved.savedAt) / 60000))} min ago.
+              <strong>{tr(lang, 'Offline Journey Protection:')}</strong> {tf(lang, 'last known check {0} → {1} → {2}, saved {3} min ago.', lastSaved.result.train1Number, lastSaved.result.interchangeCode, lastSaved.result.train2Number, Math.max(0, Math.round((Date.now() - lastSaved.savedAt) / 60000)))}
             </span>
             <button
               type="button"
               onClick={() => { setResult(lastSaved.result); setRestoredOffline(true); }}
               className="px-3 py-1.5 rounded-lg bg-[#0E2238] text-[#F8FAFC] font-extrabold lift"
             >
-              View last known
+              {tr(lang, 'View last known')}
             </button>
           </div>
         )}
         {restoredOffline && result && (
           <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold">
-            Showing last known result saved on this device — not live. Run a fresh check when you have network.
+            {tr(lang, 'Showing last known result saved on this device — not live. Run a fresh check when you have network.')}
           </div>
         )}
 
@@ -421,7 +420,7 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
         {(liveError || (result && !result.ok)) && (
           <div className="p-3.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-semibold flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{result?.error || liveError}</span>
+            <span>{tr(lang, result?.error || liveError || '')}</span>
           </div>
         )}
 
@@ -453,7 +452,7 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
                 </span>
                 {result.cached && (
                   <span className="px-2 py-0.5 rounded bg-[#0D9488]/20 text-[#115E59] font-mono text-[10px] font-bold">
-                    {t.cached} (0 CALLS USED)
+                    {t.cached} {tf(lang, '(0 CALLS USED)')}
                   </span>
                 )}
               </div>
@@ -462,50 +461,50 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
 
             <div className="grid sm:grid-cols-3 gap-3 text-xs">
               <div className="glass-subtle lift p-3.5 rounded-xl">
-                <div className="text-[#1B3A5C]/65">Train {result.train1Number} Delay</div>
+                <div className="text-[#1B3A5C]/65">{tf(lang, 'Train {0} Delay', result.train1Number)}</div>
                 <div
                   className={`font-mono text-lg font-extrabold mt-0.5 ${
                     result.train1DelayMinutes > 0 ? 'text-amber-700' : 'text-[#0F766E]'
                   }`}
                 >
                   {result.train1DelayMinutes > 0
-                    ? `+${result.train1DelayMinutes} min delayed`
+                    ? tf(lang, '+{0} min delayed', result.train1DelayMinutes)
                     : t.onTime.toUpperCase()}
                 </div>
                 <div className="text-[11px] text-[#1B3A5C]/70 mt-1">
-                  Last seen: {result.train1CurrentStation}{' '}
+                  {tr(lang, 'Last seen:')} {result.train1CurrentStation}{' '}
                   {result.train1StatusAsOf ? `(${result.train1StatusAsOf})` : ''}
                 </div>
               </div>
 
               <div className="glass-subtle lift p-3.5 rounded-xl">
-                <div className="text-[#1B3A5C]/65">Reaches {result.interchangeCode} At</div>
+                <div className="text-[#1B3A5C]/65">{tf(lang, 'Reaches {0} At', result.interchangeCode)}</div>
                 <div className="font-mono text-lg font-extrabold text-[#0E2238] mt-0.5 flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-[#D97706]" />
                   {result.interchangeEtaClock || '—'} IST
                 </div>
                 <div className="text-[11px] text-[#1B3A5C]/70 mt-1">
-                  Scheduled: {result.interchangeStaClock || '—'} • {t.platform}{' '}
-                  {result.interchangePlatform || 'TBD'}
+                  {tr(lang, 'Scheduled:')} {result.interchangeStaClock || '—'} • {t.platform}{' '}
+                  {result.interchangePlatform || tr(lang, 'TBD')}
                 </div>
               </div>
 
               <div className="glass-subtle lift p-3.5 rounded-xl">
                 <div className="text-[#1B3A5C]/65">
-                  Transfer to {result.train2Number} ({result.train2EtdClock || '—'} Dep)
+                  {tf(lang, 'Transfer to {0} ({1} Dep)', result.train2Number, result.train2EtdClock || '—')}
                 </div>
                 <div
                   className={`font-mono text-lg font-extrabold mt-0.5 ${
                     result.remainingBufferMinutes >= 0 ? 'text-[#0F766E]' : 'text-rose-700'
                   }`}
                 >
-                  {result.availableConnectionMinutes}m gap •{' '}
+                  {tf(lang, '{0}m gap •', result.availableConnectionMinutes)}{' '}
                   {result.remainingBufferMinutes >= 0
-                    ? `+${result.remainingBufferMinutes}m safe`
-                    : `${result.remainingBufferMinutes}m SHORT`}
+                    ? tf(lang, '+{0}m safe', result.remainingBufferMinutes)
+                    : tf(lang, '{0}m SHORT', result.remainingBufferMinutes)}
                 </div>
                 <div className="text-[11px] text-[#1B3A5C]/70 mt-1">
-                  Needs ~{result.requiredTransferMinutes}m walk + safety buffer
+                  {tf(lang, 'Needs ~{0}m walk + safety buffer', result.requiredTransferMinutes)}
                 </div>
               </div>
             </div>
@@ -523,7 +522,7 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
                 ) : (
                   <BellRing className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
                 )}
-                <span className="font-medium leading-relaxed">{result.alertMessage}</span>
+                <span className="font-medium leading-relaxed">{tr(lang, result.alertMessage)}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {result.journeyId && (
@@ -531,14 +530,14 @@ export function LiveConnectionChecker({ compact = false }: { compact?: boolean }
                     to={`/journeys/${result.journeyId}`}
                     className="px-3 py-1.5 rounded-lg bg-[#1B3A5C] text-[#F8FAFC] font-bold hover:bg-[#0E2238] inline-flex items-center gap-1"
                   >
-                    Open Monitor <ArrowRight className="w-3.5 h-3.5" />
+                    {tr(lang, 'Open Monitor')} <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 )}
                 <Link
                   to="/routes"
                   className="px-3 py-1.5 rounded-lg bg-[#D97706] text-[#F8FAFC] font-bold hover:bg-[#B45309] inline-flex items-center gap-1"
                 >
-                  <Route className="w-3.5 h-3.5" /> Backup Trains
+                  <Route className="w-3.5 h-3.5" /> {tr(lang, 'Backup Trains')}
                 </Link>
               </div>
             </div>

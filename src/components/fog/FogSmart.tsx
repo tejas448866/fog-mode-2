@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { CustomInterchangeResult } from '../../context/FogModeContext';
 import { stationName } from './stations';
-import { panelStrings, stringsFor, type FogLang } from './i18n';
+import { panelStrings, stringsFor, tr, tf, type FogLang } from './i18n';
 
 /* ------------------------------------------------------------------ */
 /* Heuristics — honest estimates, labelled as such in the UI           */
@@ -246,16 +246,16 @@ export function SmartPanel({
     if (prev.key === key) {
       const changes: string[] = [];
       if (prev.p1 && result.interchangePlatform && prev.p1 !== result.interchangePlatform) {
-        changes.push(`${result.train1Number} arrival platform at ${result.interchangeCode}: ${prev.p1} → ${result.interchangePlatform}`);
+        changes.push(tf(lang, '{0} arrival platform at {1}: {2} → {3}', result.train1Number, result.interchangeCode, prev.p1, result.interchangePlatform));
       }
       if (prev.p2 && result.train2Platform && prev.p2 !== result.train2Platform) {
-        changes.push(`${result.train2Number} departure platform at ${result.interchangeCode}: ${prev.p2} → ${result.train2Platform}`);
+        changes.push(tf(lang, '{0} departure platform at {1}: {2} → {3}', result.train2Number, result.interchangeCode, prev.p2, result.train2Platform));
       }
       if (changes.length > 0) {
-        const text = `Platform change! ${changes.join('. ')}. Head to the new platform now.`;
+        const text = tf(lang, 'Platform change! {0}. Head to the new platform now.', changes.join('. '));
         setPlatformAlert(text);
         if ('Notification' in window && Notification.permission === 'granted') {
-          try { new Notification('FOG MODE — Platform change', { body: text }); } catch { /* ignore */ }
+          try { new Notification(tr(lang, 'FOG MODE — Platform change'), { body: text }); } catch { /* ignore */ }
         }
         if (voiceEnabled) speakText(text);
       }
@@ -341,16 +341,16 @@ export function SmartPanel({
             totalDurationMinutes: r.totalDurationMinutes,
             risk,
             why: slack < 0
-              ? `Leaves ${Math.abs(slack)} min before you can realistically board — only if your train recovers time.`
-              : `Direct train, ${slack} min boarding slack after your walk. No extra change.`
+              ? tf(lang, 'Leaves {0} min before you can realistically board — only if your train recovers time.', Math.abs(slack))
+              : tf(lang, 'Direct train, {0} min boarding slack after your walk. No extra change.', slack)
           };
         })
         .sort((a, b) => new Date(a.expectedArrival).getTime() - new Date(b.expectedArrival).getTime())
         .slice(0, 5);
       setPlans(direct);
-      if (direct.length === 0) setPlansError('No direct alternative trains found for this date. Try via-hub plans.');
+      if (direct.length === 0) setPlansError(tr(lang, 'No direct alternative trains found for this date. Try via-hub plans.'));
     } catch (e) {
-      setPlansError(e instanceof Error ? e.message : 'Could not generate plans right now.');
+      setPlansError(e instanceof Error ? e.message : tr(lang, 'Could not generate plans right now.'));
     } finally {
       setPlansLoading(null);
     }
@@ -377,13 +377,13 @@ export function SmartPanel({
           const transfer = Math.round((new Date(b.departureTime).getTime() - aArr) / 60000);
           hubPlans.push({
             id: `hub-${hub}-${a.routeId}-${b.routeId}`,
-            title: `Via ${stationName(hub) || hub} (${hub})`,
+            title: tf(lang, 'Via {0} ({1})', stationName(hub) || hub, hub),
             legs: [...a.legs, ...b.legs],
             departureTime: a.departureTime,
             expectedArrival: b.expectedArrival,
             totalDurationMinutes: Math.round((new Date(b.expectedArrival).getTime() - new Date(a.departureTime).getTime()) / 60000),
             risk: transfer < 40 ? 'Medium' : 'Low',
-            why: `Two-leg plan via ${hub} with a ${transfer} min change. Useful when direct trains are full or badly timed.`,
+            why: tf(lang, 'Two-leg plan via {0} with a {1} min change. Useful when direct trains are full or badly timed.', hub, transfer),
             viaHub: hub,
             transferMinutes: transfer
           });
@@ -391,7 +391,7 @@ export function SmartPanel({
         }
       }
       if (hubPlans.length === 0) {
-        setPlansError('No workable via-hub plan found for the first two major hubs on this date.');
+        setPlansError(tr(lang, 'No workable via-hub plan found for the first two major hubs on this date.'));
       } else {
         setPlans((prev) => {
           const merged = [...(prev || []), ...hubPlans];
@@ -403,7 +403,7 @@ export function SmartPanel({
         });
       }
     } catch (e) {
-      setPlansError(e instanceof Error ? e.message : 'Could not generate via-hub plans right now.');
+      setPlansError(e instanceof Error ? e.message : tr(lang, 'Could not generate via-hub plans right now.'));
     } finally {
       setPlansLoading(null);
     }
@@ -416,7 +416,7 @@ export function SmartPanel({
     `${result.train2Platform ? ` from platform ${result.train2Platform}` : ''}. Verdict: ${verdict === 'safe' ? 'Safe' : verdict === 'tight' ? 'Tight' : 'Likely missed'} ` +
     `(confidence ${confidence.score}/100). Live link: ${shareUrl}`;
 
-  // 11. Automatic Journey Recovery Mode
+  // 11. {tr(lang, 'Automatic Journey Recovery Mode')}
   const recoveryActive = recoveryArmed && verdict !== 'safe';
   useEffect(() => {
     if (!recoveryActive) return;
@@ -424,65 +424,78 @@ export function SmartPanel({
     if (recoveryAnnouncedRef.current === key) return;
     recoveryAnnouncedRef.current = key;
     if (voiceEnabled) {
-      speakText(`Recovery mode. Your connection at ${result.interchangeName} is ${verdict === 'missed' ? 'likely missed' : 'tight'}. Follow the checklist. Alternatives are being prepared.`);
+      speakText(tf(lang, 'Recovery mode. Your connection at {0} is {1}. Follow the checklist. Alternatives are being prepared.', result.interchangeName, tf(lang, verdict === 'missed' ? 'likely missed' : 'tight')));
     }
     if (dest && plans === null && !plansLoading) void generateDirectPlans();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recoveryActive, verdict]);
 
   const recoverySteps = [
-    `Stay calm — you have a plan. Keep your ticket and ID handy.`,
+    tr(lang, 'Stay calm — you have a plan. Keep your ticket and ID handy.'),
     result.interchangePlatform
-      ? `On arrival at ${result.interchangeCode}, you will be on platform ${result.interchangePlatform}. ${result.train2Platform ? `Your connection leaves from platform ${result.train2Platform}.` : 'Check the departure board for your connection platform.'}`
-      : `On arrival at ${result.interchangeCode}, check the departure board immediately for ${result.train2Number}.`,
-    `Walk: about ${walking.minutes} min (${walking.distanceM} m, ${crowd.level.toLowerCase()} crowd estimate). Use the foot overbridge / lift, follow platform signs.`,
+      ? tf(lang, 'On arrival at {0}, you will be on platform {1}. {2}', result.interchangeCode, result.interchangePlatform, result.train2Platform ? tf(lang, 'Your connection leaves from platform {0}.', result.train2Platform) : tr(lang, 'Check the departure board for your connection platform.'))
+      : tf(lang, 'On arrival at {0}, check the departure board immediately for {1}.', result.interchangeCode, result.train2Number),
+    tf(lang, 'Walk: about {0} min ({1} m, {2} crowd estimate). Use the foot overbridge / lift, follow platform signs.', walking.minutes, walking.distanceM, tr(lang, crowd.level)),
     verdict === 'missed'
-      ? `Do not run for ${result.train2Number}. Pick the best alternative below, then visit the enquiry / TTE for endorsement if needed.`
-      : `Move briskly but safely to ${result.train2Number}. If the gap closes, switch to the best alternative below.`,
-    `Tell family using Emergency Journey Sharing (Share tab) so they know the new plan.`,
-    `If stuck, call RailMadad 139 or go to the station enquiry counter.`
+      ? tf(lang, 'Do not run for {0}. Pick the best alternative below, then visit the enquiry / TTE for endorsement if needed.', result.train2Number)
+      : tf(lang, 'Move briskly but safely to {0}. If the gap closes, switch to the best alternative below.', result.train2Number),
+    tr(lang, 'Tell family using Emergency Journey Sharing (Share tab) so they know the new plan.'),
+    tr(lang, 'If stuck, call RailMadad 139 or go to the station enquiry counter.')
   ];
   const recoveryDoneCount = recoverySteps.filter((_, i) => recoveryStepsDone[i]).length;
 
   // 8. {p.tabAssistant} — AI Journey Recovery (rule-based on your live result)
   const answerQuestion = (raw: string): string => {
     const q = raw.toLowerCase();
-    const verdictWord = verdict === 'safe' ? 'Safe' : verdict === 'tight' ? 'Tight' : 'Likely missed';
-    if (q.includes('make it') || q.includes('will i') || q.includes('catch')) {
-      return `${verdictWord} — confidence ${confidence.score}/100. You reach ${result.interchangeCode} around ${result.interchangeEtaClock || '—'} IST and ${result.train2Number} leaves at ${result.train2EtdClock || '—'} IST. After your ~${walking.minutes} min walk you have about ${personalBuffer} min spare. ${personalBuffer >= 10 ? 'Comfortable. Stay near the door before arrival.' : personalBuffer >= 0 ? 'Doable, but move as soon as the train stops.' : 'Realistically you will miss it — use an alternative plan from the Plan tab.'}`;
+    const verdictWord = tr(lang, verdict === 'safe' ? 'Safe' : verdict === 'tight' ? 'Tight' : 'Likely missed');
+    if (q.includes('make it') || q.includes('will i') || q.includes('catch') || q.includes('पहुँच') || q.includes('तलुप') || q.includes('ತಲುಪ')) {
+      return tf(lang, '{0} — confidence {1}/100. You reach {2} around {3} IST and {4} leaves at {5} IST. After your ~{6} min walk you have about {7} min spare. {8}',
+        verdictWord, confidence.score, result.interchangeCode, result.interchangeEtaClock || '—', result.train2Number, result.train2EtdClock || '—', walking.minutes, personalBuffer,
+        tr(lang, personalBuffer >= 10 ? 'Comfortable. Stay near the door before arrival.' : personalBuffer >= 0 ? 'Doable, but move as soon as the train stops.' : 'Realistically you will miss it — use an alternative plan from the Plan tab.'));
     }
-    if (q.includes('delay') || q.includes('late') || q.includes('what if') || q.includes('grow')) {
+    if (q.includes('delay') || q.includes('late') || q.includes('what if') || q.includes('grow') || q.includes('देरी') || q.includes('ವಿಳಂಬ')) {
       const afford = Math.max(0, personalBuffer);
-      return `You can absorb about ${afford} more minutes of delay before this connection breaks. Try the What-If simulator in the Plan tab: at +30 min extra delay your buffer becomes ${personalBuffer - 30} min. ${personalBuffer - 30 < 0 ? 'That would miss — keep an alternative ready.' : 'Still workable.'}`;
+      return tf(lang, 'You can absorb about {0} more minutes of delay before this connection breaks. Try the What-If simulator in the Plan tab: at +30 min extra delay your buffer becomes {1} min. {2}',
+        afford, personalBuffer - 30, tr(lang, personalBuffer - 30 < 0 ? 'That would miss — keep an alternative ready.' : 'Still workable.'));
     }
-    if (q.includes('alternative') || q.includes('backup') || q.includes('other train') || q.includes('plan')) {
+    if (q.includes('alternative') || q.includes('backup') || q.includes('other train') || q.includes('plan') || q.includes('विकल्प') || q.includes('ಪರ್ಯಾಯ')) {
       if (plans && plans.length > 0) {
         const best = plans[0];
-        return `Best generated plan: ${best.title}, departs ${clockIST(new Date(best.departureTime).getTime())} IST, arrives ${clockIST(new Date(best.expectedArrival).getTime())} IST (${best.risk} risk). ${best.why} See all plans in the Plan tab.`;
+        return tf(lang, 'Best generated plan: {0}, departs {1} IST, arrives {2} IST ({3} risk). {4} See all plans in the Plan tab.',
+          best.title, clockIST(new Date(best.departureTime).getTime()), clockIST(new Date(best.expectedArrival).getTime()), tr(lang, best.risk), best.why);
       }
       return dest
-        ? `Open the Plan tab and tap "Generate alternative plans" — I will rank direct trains from ${result.interchangeCode} to ${dest} by arrival time and boarding slack, and can add via-hub options.`
-        : `Add a destination station in the checker and I can generate ranked alternative plans from ${result.interchangeCode}.`;
+        ? tf(lang, 'Open the Plan tab and tap "Generate alternative plans" — I will rank direct trains from {0} to {1} by arrival time and boarding slack, and can add via-hub options.', result.interchangeCode, dest)
+        : tf(lang, 'Add a destination station in the checker and I can generate ranked alternative plans from {0}.', result.interchangeCode);
     }
-    if (q.includes('platform') || q.includes('where') || q.includes('go at') || q.includes('station')) {
-      return `At ${result.interchangeName}: ${result.interchangePlatform ? `you arrive on platform ${result.interchangePlatform}` : 'arrival platform is not announced yet — watch the board'}. ${result.train2Platform ? `${result.train2Number} departs from platform ${result.train2Platform}.` : `Check the board for ${result.train2Number}'s platform.`} Estimated walk ${walking.minutes} min over ~${walking.distanceM} m with ${crowd.level.toLowerCase()} crowd. I will alert you here if the platform changes while watching.`;
+    if (q.includes('platform') || q.includes('where') || q.includes('go at') || q.includes('station') || q.includes('प्लेटफ़ॉर्म') || q.includes('ಪ್ಲಾಟ್')) {
+      return tf(lang, 'At {0}: {1}. {2} Estimated walk {3} min over ~{4} m with {5} crowd. I will alert you here if the platform changes while watching.',
+        result.interchangeName,
+        result.interchangePlatform ? tf(lang, 'you arrive on platform {0}', result.interchangePlatform) : tr(lang, 'arrival platform is not announced yet — watch the board'),
+        result.train2Platform ? tf(lang, '{0} departs from platform {1}.', result.train2Number, result.train2Platform) : tf(lang, "Check the board for {0}'s platform.", result.train2Number),
+        walking.minutes, walking.distanceM, tr(lang, crowd.level));
     }
-    if (q.includes('family') || q.includes('tell') || q.includes('share') || q.includes('whatsapp')) {
-      return `Use the Share tab — one tap sends this to family on WhatsApp: "${journeySummary}" You can also save emergency contacts there for direct wa.me links.`;
+    if (q.includes('family') || q.includes('tell') || q.includes('share') || q.includes('whatsapp') || q.includes('परिवार') || q.includes('ಕುಟುಂಬ')) {
+      return tf(lang, 'Use the Share tab — one tap sends this to family on WhatsApp: "{0}" You can also save emergency contacts there for direct wa.me links.', tr(lang, journeySummary));
     }
-    if (q.includes('crowd') || q.includes('rush')) {
-      return `Crowd at ${result.interchangeCode} is estimated ${crowd.level} (${crowd.reason}). That is already included in your ${walking.minutes} min walk estimate. This is a heuristic estimate, not live crowd data.`;
+    if (q.includes('crowd') || q.includes('rush') || q.includes('भीड़') || q.includes('ಜನಸಂದಣಿ')) {
+      return tf(lang, 'Crowd at {0} is estimated {1} ({2}). That is already included in your {3} min walk estimate. This is a heuristic estimate, not live crowd data.',
+        result.interchangeCode, tr(lang, crowd.level), tr(lang, crowd.reason), walking.minutes);
     }
-    if (q.includes('confidence') || q.includes('score') || q.includes('chance')) {
-      return `Confidence is ${confidence.score}/100. Main factors: ${confidence.factors.map((f) => `${f.label} (${f.delta >= 0 ? '+' : ''}${f.delta})`).join('; ')}.`;
+    if (q.includes('confidence') || q.includes('score') || q.includes('chance') || q.includes('विश्वास') || q.includes('ವಿಶ್ವಾಸ')) {
+      return tf(lang, 'Confidence is {0}/100. Main factors: {1}.', confidence.score,
+        confidence.factors.map((f) => `${tr(lang, f.label)} (${f.delta >= 0 ? '+' : ''}${f.delta})`).join('; '));
     }
-    if (q.includes('offline') || q.includes('internet') || q.includes('network')) {
-      return `Your last result is saved on this device. If you lose network, reopen FOG MODE and you will see the last known verdict, platform and plan with an "updated X ago" label. The app shell also works offline after the first load.`;
+    if (q.includes('offline') || q.includes('internet') || q.includes('network') || q.includes('ऑफ़लाइन') || q.includes('ಆಫ್‌ಲೈನ್')) {
+      return tr(lang, 'Your last result is saved on this device. If you lose network, reopen FOG MODE and you will see the last known verdict, platform and plan with an "updated X ago" label. The app shell also works offline after the first load.');
     }
-    if (q.includes('emergency') || q.includes('help') || q.includes('stuck')) {
-      return `Call RailMadad 139 for railway help, or 112 for emergencies. At the station, the enquiry counter and TTE can endorse your ticket for the next train if you miss the connection due to delay. Recovery Mode checklist is in this tab.`;
+    if (q.includes('emergency') || q.includes('help') || q.includes('stuck') || q.includes('आपात') || q.includes('ತುರ್ತು')) {
+      return tr(lang, 'Call RailMadad 139 for railway help, or 112 for emergencies. At the station, the enquiry counter and TTE can endorse your ticket for the next train if you miss the connection due to delay. Recovery Mode checklist is in this tab.');
     }
-    return `Based on your live result: ${verdictWord}, confidence ${confidence.score}/100, ${result.train1Number} ${result.train1DelayMinutes > 0 ? `+${result.train1DelayMinutes} min` : 'on time'}, reaching ${result.interchangeCode} ~${result.interchangeEtaClock || '—'} IST for ${result.train2Number} at ${result.train2EtdClock || '—'} IST. Ask me about making it, alternatives, platforms, crowd, or what to tell family.`;
+    return tf(lang, 'Based on your live result: {0}, confidence {1}/100, {2} {3}, reaching {4} ~{5} IST for {6} at {7} IST. Ask me about making it, alternatives, platforms, crowd, or what to tell family.',
+      verdictWord, confidence.score, result.train1Number,
+      result.train1DelayMinutes > 0 ? `+${result.train1DelayMinutes} min` : tf(lang, 'on time'),
+      result.interchangeCode, result.interchangeEtaClock || '—', result.train2Number, result.train2EtdClock || '—');
   };
 
   const ask = (text: string) => {
@@ -520,10 +533,10 @@ export function SmartPanel({
           </h3>
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[10px] font-bold ${online ? 'bg-[#0D9488]/15 text-[#115E59]' : 'bg-rose-100 text-rose-800'}`}>
             {online ? <ShieldCheck className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-            {online ? 'Protected · last result saved offline' : 'Offline · showing last known'}
+            {tr(lang, online ? 'Protected · last result saved offline' : 'Offline · showing last known')}
           </span>
         </div>
-        <div className="flex gap-1.5 mt-3 overflow-x-auto pb-1" role="tablist" aria-label="Smart journey sections">
+        <div className="flex gap-1.5 mt-3 overflow-x-auto pb-1" role="tablist" aria-label={tr(lang, 'Smart journey sections')}>
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -537,7 +550,7 @@ export function SmartPanel({
             >
               <Icon className="w-3.5 h-3.5" /> {label}
               {id === 'assistant' && recoveryActive && (
-                <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" aria-label="Recovery mode active" />
+                <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" aria-label={tr(lang, 'Recovery mode active')} />
               )}
             </button>
           ))}
@@ -548,7 +561,7 @@ export function SmartPanel({
         <div className="mx-4 sm:mx-5 mt-4 rounded-xl border-2 border-[#D97706] bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950 flex items-start gap-2 rise-in" role="alert">
           <AlertTriangle className="w-5 h-5 shrink-0 text-[#D97706]" />
           <span className="flex-1">{platformAlert}</span>
-          <button type="button" onClick={() => setPlatformAlert(null)} className="text-xs font-extrabold underline">Dismiss</button>
+          <button type="button" onClick={() => setPlatformAlert(null)} className="text-xs font-extrabold underline">{tr(lang, 'Dismiss')}</button>
         </div>
       )}
 
@@ -577,91 +590,91 @@ export function SmartPanel({
               <ul className="text-left space-y-1 mt-2">
                 {confidence.factors.map((f) => (
                   <li key={f.label} className="flex justify-between gap-2 text-[11px] text-[#1B3A5C]">
-                    <span>{f.label}</span>
+                    <span>{tr(lang, f.label)}</span>
                     <strong className={f.delta >= 0 ? 'text-[#0F766E]' : 'text-rose-700'}>
                       {f.delta >= 0 ? '+' : ''}{f.delta}
                     </strong>
                   </li>
                 ))}
               </ul>
-              <p className="text-[10px] text-[#1B3A5C]/60 mt-2">Estimate from slack, delay, platform & crowd — not a guarantee.</p>
+              <p className="text-[10px] text-[#1B3A5C]/60 mt-2">{tr(lang, 'Estimate from slack, delay, platform & crowd — not a guarantee.')}</p>
             </div>
 
             <div className="space-y-4">
               {/* Platform display */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-[#0E2238] text-[#F8FAFC] p-4 lift">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2DD4BF]">Arrive · {result.train1Number}</div>
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2DD4BF]">{tf(lang, 'Arrive · {0}', result.train1Number)}</div>
                   <div className="font-display font-extrabold text-3xl mt-1">
                     {result.interchangePlatform ? `PF ${result.interchangePlatform}` : 'PF —'}
                   </div>
                   <div className="text-[11px] opacity-80 mt-0.5">
                     {result.interchangeCode} · {result.interchangeEtaClock || '—'} IST
-                    {!result.interchangePlatform && ' · not announced yet'}
+                    {!result.interchangePlatform && ` · ${tf(lang, 'not announced yet')}`}
                   </div>
                 </div>
                 <div className="rounded-2xl bg-gradient-to-br from-[#D97706] to-[#B45309] text-white p-4 lift">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-100">Depart · {result.train2Number}</div>
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-100">{tf(lang, 'Depart · {0}', result.train2Number)}</div>
                   <div className="font-display font-extrabold text-3xl mt-1">
                     {result.train2Platform ? `PF ${result.train2Platform}` : 'PF —'}
                   </div>
                   <div className="text-[11px] opacity-90 mt-0.5">
                     {result.interchangeCode} · {result.train2EtdClock || '—'} IST
-                    {!result.train2Platform && ' · check board / fetch Train 2 live'}
+                    {!result.train2Platform && ` · ${tf(lang, 'check board / fetch Train 2 live')}`}
                   </div>
                 </div>
               </div>
               <p className="text-[11px] text-[#1B3A5C]/70 -mt-2">
-                Smart Platform Alert is armed: if either platform changes while you watch/re-check, you get a banner, browser notification{voiceEnabled ? ' and voice announcement' : ''} here.
+                {tf(lang, 'Smart Platform Alert is armed: if either platform changes while you watch/re-check, you get a banner, browser notification{0} here.', voiceEnabled ? tf(lang, ' and voice announcement') : '')}
               </p>
 
               {/* Crowd + walking */}
               <div className="rounded-2xl bg-[#F8FAFC] border border-[#1B3A5C]/12 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="font-display font-bold text-sm text-[#0E2238] flex items-center gap-2">
-                    <Footprints className="w-4 h-4 text-[#0F766E]" /> Station Walking-Time Calculator
+                    <Footprints className="w-4 h-4 text-[#0F766E]" /> {tr(lang, 'Station Walking-Time Calculator')}
                   </h4>
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D9488]/15 text-[#115E59] text-[11px] font-bold">
-                    <Users className="w-3.5 h-3.5" /> Crowd: {crowd.level} (estimate)
+                    <Users className="w-3.5 h-3.5" /> {tf(lang, 'Crowd: {0} (estimate)', tr(lang, crowd.level))}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#1B3A5C]/65 mt-1">{crowd.reason}. Crowd-aware transfer prediction adjusts your walk by ×{crowd.factor}.</p>
+                <p className="text-[11px] text-[#1B3A5C]/65 mt-1">{tr(lang, crowd.reason)}. {tf(lang, 'Crowd-aware transfer prediction adjusts your walk by ×{0}.', crowd.factor)}</p>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3">
                   <div>
-                    <label className={labelCls}>Platform change</label>
+                    <label className={labelCls}>{tr(lang, 'Platform change')}</label>
                     <select className={selectCls} value={walk.relation} onChange={(e) => setWalk({ ...walk, relation: e.target.value as WalkInputs['relation'] })}>
-                      <option value="same">Same platform</option>
-                      <option value="near">Nearby platform</option>
-                      <option value="far">Far platform</option>
-                      <option value="unknown">Not sure yet</option>
+                      <option value="same">{tr(lang, 'Same platform')}</option>
+                      <option value="near">{tr(lang, 'Nearby platform')}</option>
+                      <option value="far">{tr(lang, 'Far platform')}</option>
+                      <option value="unknown">{tr(lang, 'Not sure yet')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Luggage</label>
+                    <label className={labelCls}>{tr(lang, 'Luggage')}</label>
                     <select className={selectCls} value={walk.luggage} onChange={(e) => setWalk({ ...walk, luggage: e.target.value as WalkInputs['luggage'] })}>
-                      <option value="light">Light / backpack</option>
-                      <option value="medium">Medium suitcase</option>
-                      <option value="heavy">Heavy / many bags</option>
+                      <option value="light">{tr(lang, 'Light / backpack')}</option>
+                      <option value="medium">{tr(lang, 'Medium suitcase')}</option>
+                      <option value="heavy">{tr(lang, 'Heavy / many bags')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className={labelCls}>Walking pace</label>
+                    <label className={labelCls}>{tr(lang, 'Walking pace')}</label>
                     <select className={selectCls} value={walk.pace} onChange={(e) => setWalk({ ...walk, pace: e.target.value as WalkInputs['pace'] })}>
-                      <option value="slow">Slow & careful</option>
-                      <option value="normal">Normal</option>
-                      <option value="brisk">Brisk</option>
+                      <option value="slow">{tr(lang, 'Slow & careful')}</option>
+                      <option value="normal">{tr(lang, 'Normal')}</option>
+                      <option value="brisk">{tr(lang, 'Brisk')}</option>
                     </select>
                   </div>
                   <label className="flex items-end gap-2 pb-2 text-xs font-semibold text-[#0E2238] cursor-pointer">
                     <input type="checkbox" checked={walk.elderlyOrKids} onChange={(e) => setWalk({ ...walk, elderlyOrKids: e.target.checked })} className="accent-[#0F766E] w-4 h-4" />
-                    Elderly / kids with me
+                    {tr(lang, 'Elderly / kids with me')}
                   </label>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-3 text-xs">
-                  <span className="px-3 py-1.5 rounded-full bg-[#0E2238] text-[#F8FAFC] font-bold">Walk ≈ {walking.minutes} min</span>
-                  <span className="px-3 py-1.5 rounded-full bg-white border border-[#1B3A5C]/18 font-semibold text-[#1B3A5C]">Distance ≈ {walking.distanceM} m</span>
+                  <span className="px-3 py-1.5 rounded-full bg-[#0E2238] text-[#F8FAFC] font-bold">{tf(lang, 'Walk ≈ {0} min', walking.minutes)}</span>
+                  <span className="px-3 py-1.5 rounded-full bg-white border border-[#1B3A5C]/18 font-semibold text-[#1B3A5C]">{tf(lang, 'Distance ≈ {0} m', walking.distanceM)}</span>
                   <span className={`px-3 py-1.5 rounded-full font-bold ${personalBuffer >= 0 ? 'bg-[#0D9488]/15 text-[#115E59]' : 'bg-rose-100 text-rose-800'}`}>
-                    Personal buffer: {personalBuffer >= 0 ? `+${personalBuffer}` : personalBuffer} min
+                    {tf(lang, 'Personal buffer: {0} min', personalBuffer >= 0 ? `+${personalBuffer}` : personalBuffer)}
                   </span>
                 </div>
               </div>
@@ -673,15 +686,15 @@ export function SmartPanel({
                   <div className="text-xs text-[#1B3A5C] space-y-1">
                     <div className="font-display font-bold text-sm text-[#0E2238]">{p.lastSafe}</div>
                     <p>
-                      Latest safe arrival at {result.interchangeCode}: <strong className="text-[#0E2238]">{clockIST(lastSafe.latestArrival)} IST</strong>
-                      {' '}(connection minus {walking.minutes} min walk + 5 min buffer).
+                      {tf(lang, 'Latest safe arrival at {0}:', result.interchangeCode)} <strong className="text-[#0E2238]">{clockIST(lastSafe.latestArrival)} IST</strong>
+                      {' '}{tf(lang, '(connection minus {0} min walk + 5 min buffer).', walking.minutes)}
                     </p>
                     {lastSafe.decideBy !== undefined && (
                       <p>
-                        Decision deadline: <strong className="text-[#0E2238]">
-                          {lastSafe.decideBy <= now ? 'decide now' : `decide by ${clockIST(lastSafe.decideBy)} IST`}
+                        {tr(lang, 'Decision deadline:')} <strong className="text-[#0E2238]">
+                          {lastSafe.decideBy <= now ? tr(lang, 'decide now') : tf(lang, 'decide by {0} IST', clockIST(lastSafe.decideBy))}
                         </strong>
-                        {' '}— after that, even on-time running from {result.train1CurrentStation} cannot save this connection. Assumes remaining run time ≈ {lastSafe.remainingRunMin} min at current pace.
+                        {' '}{tf(lang, '— after that, even on-time running from {0} cannot save this connection. Assumes remaining run time ≈ {1} min at current pace.', result.train1CurrentStation, lastSafe.remainingRunMin ?? '—')}
                       </p>
                     )}
                   </div>
@@ -695,23 +708,23 @@ export function SmartPanel({
           <div className="space-y-5">
             <div>
               <h4 className="font-display font-bold text-sm text-[#0E2238] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#D97706]" /> AI Alternative Route Generator
+                <Sparkles className="w-4 h-4 text-[#D97706]" /> {tr(lang, 'AI Alternative Route Generator')}
               </h4>
               <p className="text-[11px] text-[#1B3A5C]/65 mt-1">
-                Smart-ranked from live schedules (RailCore/RailRadar, cached) by arrival time, boarding slack and change risk — not magic, and seat availability is not checked.
+                {tr(lang, 'Smart-ranked from live schedules (RailCore/RailRadar, cached) by arrival time, boarding slack and change risk — not magic, and seat availability is not checked.')}
               </p>
-              {!dest && <p className="text-xs text-[#1B3A5C] mt-2">Add a destination station in the checker to generate plans.</p>}
+              {!dest && <p className="text-xs text-[#1B3A5C] mt-2">{tr(lang, 'Add a destination station in the checker to generate plans.')}</p>}
               {dest && (
                 <div className="flex flex-wrap gap-2 mt-3">
                   <button type="button" disabled={plansLoading !== null} onClick={() => void generateDirectPlans()} className="px-4 py-2.5 rounded-xl bg-[#0E2238] text-[#F8FAFC] text-xs font-extrabold hover:bg-[#1B3A5C] disabled:opacity-45 transition lift">
-                    {plansLoading === 'direct' ? 'Generating…' : `Generate plans ${result.interchangeCode} → ${dest}`}
+                    {plansLoading === 'direct' ? tr(lang, 'Generating…') : tf(lang, 'Generate plans {0} → {1}', result.interchangeCode, dest)}
                   </button>
                   <button type="button" disabled={plansLoading !== null} onClick={() => void generateHubPlans()} className="px-4 py-2.5 rounded-xl bg-white border border-[#1B3A5C]/25 text-[#0E2238] text-xs font-extrabold hover:bg-[#EEF2F7] disabled:opacity-45 transition lift">
-                    {plansLoading === 'hub' ? 'Checking hubs…' : 'Add via-hub plans (cached lookups)'}
+                    {plansLoading === 'hub' ? tr(lang, 'Checking hubs…') : tr(lang, 'Add via-hub plans (cached lookups)')}
                   </button>
                 </div>
               )}
-              {plansError && <p className="mt-3 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{plansError}</p>}
+              {plansError && <p className="mt-3 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{tr(lang, plansError)}</p>}
               {plans && plans.length > 0 && (
                 <ol className="mt-3 space-y-2.5">
                   {plans.map((p, i) => (
@@ -722,18 +735,18 @@ export function SmartPanel({
                           {p.title}
                         </span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${p.risk === 'Low' ? 'bg-[#0D9488]/15 text-[#115E59]' : p.risk === 'Medium' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800'}`}>
-                          {p.risk} risk
+                          {tf(lang, '{0} risk', tr(lang, p.risk))}
                         </span>
                       </div>
                       <div className="font-mono text-xs text-[#0E2238] mt-2">
                         {clockIST(new Date(p.departureTime).getTime())} → {clockIST(new Date(p.expectedArrival).getTime())} IST
                         {' · '}{Math.floor(p.totalDurationMinutes / 60)}h {p.totalDurationMinutes % 60}m
-                        {p.transferMinutes !== undefined ? ` · ${p.transferMinutes} min change at ${p.viaHub}` : ' · direct'}
+                        {p.transferMinutes !== undefined ? ` · ${tf(lang, '{0} min change at {1}', p.transferMinutes, p.viaHub ?? '')}` : ` · ${tr(lang, 'direct')}`}
                       </div>
                       <div className="text-[11px] text-[#1B3A5C]/75 mt-1">
                         {p.legs.map((l) => `${l.trainNumber} ${l.originStationCode}→${l.destinationStationCode}`).join('  ·  ')}
                       </div>
-                      <p className="text-xs text-[#1B3A5C] mt-1.5"><strong>Why this plan:</strong> {p.why}</p>
+                      <p className="text-xs text-[#1B3A5C] mt-1.5"><strong>{tr(lang, 'Why this plan:')}</strong> {tr(lang, p.why)}</p>
                     </li>
                   ))}
                 </ol>
@@ -743,33 +756,33 @@ export function SmartPanel({
             {/* What-if */}
             <div className="rounded-2xl bg-[#F8FAFC] border border-[#1B3A5C]/12 p-4">
               <h4 className="font-display font-bold text-sm text-[#0E2238] flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-[#0F766E]" /> What-If Journey Simulator
+                <SlidersHorizontal className="w-4 h-4 text-[#0F766E]" /> {tr(lang, 'What-If Journey Simulator')}
               </h4>
               <div className="grid sm:grid-cols-2 gap-4 mt-3">
                 <div>
-                  <label className={labelCls}>Extra delay: +{whatIfDelay} min</label>
-                  <input type="range" min={0} max={120} step={5} value={whatIfDelay} onChange={(e) => setWhatIfDelay(Number(e.target.value))} className="fog-range w-full" aria-label="Extra delay minutes" />
+                  <label className={labelCls}>{tf(lang, 'Extra delay: +{0} min', whatIfDelay)}</label>
+                  <input type="range" min={0} max={120} step={5} value={whatIfDelay} onChange={(e) => setWhatIfDelay(Number(e.target.value))} className="fog-range w-full" aria-label={tr(lang, 'Extra delay minutes')} />
                 </div>
                 <div>
-                  <label className={labelCls}>Safety buffer I want: {whatIfBuffer} min</label>
-                  <input type="range" min={0} max={30} step={1} value={whatIfBuffer} onChange={(e) => setWhatIfBuffer(Number(e.target.value))} className="fog-range w-full" aria-label="Safety buffer minutes" />
+                  <label className={labelCls}>{tf(lang, 'Safety buffer I want: {0} min', whatIfBuffer)}</label>
+                  <input type="range" min={0} max={30} step={1} value={whatIfBuffer} onChange={(e) => setWhatIfBuffer(Number(e.target.value))} className="fog-range w-full" aria-label={tr(lang, 'Safety buffer minutes')} />
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 mt-3 text-xs">
                 <span className={`px-3 py-1.5 rounded-full font-extrabold ${whatIfVerdict === 'Safe' ? 'bg-[#0D9488]/15 text-[#115E59]' : whatIfVerdict === 'Tight' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800'}`}>
-                  {whatIfVerdict}
+                  {tr(lang, whatIfVerdict)}
                 </span>
                 <span className="px-3 py-1.5 rounded-full bg-white border border-[#1B3A5C]/18 font-semibold text-[#1B3A5C]">
-                  Buffer {whatIfBufferResult >= 0 ? `+${whatIfBufferResult}` : whatIfBufferResult} min
+                  {tf(lang, 'Buffer {0} min', whatIfBufferResult >= 0 ? `+${whatIfBufferResult}` : whatIfBufferResult)}
                 </span>
                 <span className="px-3 py-1.5 rounded-full bg-white border border-[#1B3A5C]/18 font-semibold text-[#1B3A5C]">
-                  Confidence {whatIfConfidence}/100
+                  {tf(lang, 'Confidence {0}/100', whatIfConfidence)}
                 </span>
                 <button type="button" onClick={() => { setWhatIfDelay(0); setWhatIfBuffer(5); }} className="px-3 py-1.5 rounded-full bg-[#0E2238] text-[#F8FAFC] font-bold lift">
-                  Reset
+                  {tr(lang, 'Reset')}
                 </button>
               </div>
-              <p className="text-[11px] text-[#1B3A5C]/60 mt-2">Uses your walking estimate ({walking.minutes} min). Simulation only — live data unchanged.</p>
+              <p className="text-[11px] text-[#1B3A5C]/60 mt-2">{tf(lang, 'Uses your walking estimate ({0} min). Simulation only — live data unchanged.', walking.minutes)}</p>
             </div>
           </div>
         )}
@@ -780,12 +793,12 @@ export function SmartPanel({
             <div className={`rounded-2xl border p-4 ${recoveryActive ? 'bg-amber-50 border-amber-300' : 'bg-[#F8FAFC] border-[#1B3A5C]/12'}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-display font-bold text-sm text-[#0E2238] flex items-center gap-2">
-                  <LifeBuoy className="w-4 h-4 text-[#D97706]" /> Automatic Journey Recovery Mode
-                  {recoveryActive && <span className="px-2 py-0.5 rounded-full bg-[#D97706] text-white text-[10px] font-extrabold animate-pulse">ACTIVE</span>}
+                  <LifeBuoy className="w-4 h-4 text-[#D97706]" /> {tr(lang, 'Automatic Journey Recovery Mode')}
+                  {recoveryActive && <span className="px-2 py-0.5 rounded-full bg-[#D97706] text-white text-[10px] font-extrabold animate-pulse">{tr(lang, 'ACTIVE')}</span>}
                 </h4>
                 <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0E2238] cursor-pointer">
                   <input type="checkbox" checked={recoveryArmed} onChange={(e) => setRecoveryArmed(e.target.checked)} className="accent-[#D97706] w-4 h-4" />
-                  Arm auto-recovery
+                  {tr(lang, 'Arm auto-recovery')}
                 </label>
               </div>
               {recoveryActive ? (
@@ -804,15 +817,15 @@ export function SmartPanel({
                             className="accent-[#0F766E] w-4 h-4 mt-0.5 shrink-0"
                           />
                           <span className={recoveryStepsDone[i] ? 'line-through opacity-60' : ''}>
-                            <strong>Step {i + 1}.</strong> {step}
+                            <strong>{tf(lang, 'Step {0}.', i + 1)}</strong> {step}
                           </span>
                         </label>
                       </li>
                     ))}
                   </ol>
                   <div className="flex flex-wrap gap-2 mt-3">
-                    <button type="button" onClick={() => setTab('plan')} className="px-3.5 py-2 rounded-lg bg-[#0E2238] text-[#F8FAFC] text-xs font-extrabold lift">See alternative plans</button>
-                    <button type="button" onClick={() => setTab('share')} className="px-3.5 py-2 rounded-lg bg-white border border-[#1B3A5C]/25 text-[#0E2238] text-xs font-extrabold lift">Tell family now</button>
+                    <button type="button" onClick={() => setTab('plan')} className="px-3.5 py-2 rounded-lg bg-[#0E2238] text-[#F8FAFC] text-xs font-extrabold lift">{tr(lang, 'See alternative plans')}</button>
+                    <button type="button" onClick={() => setTab('share')} className="px-3.5 py-2 rounded-lg bg-white border border-[#1B3A5C]/25 text-[#0E2238] text-xs font-extrabold lift">{tr(lang, 'Tell family now')}</button>
                     <a href="tel:139" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#1B3A5C]/25 text-[#0E2238] text-xs font-extrabold lift">
                       <Phone className="w-3.5 h-3.5" /> RailMadad 139
                     </a>
@@ -821,8 +834,8 @@ export function SmartPanel({
               ) : (
                 <p className="text-xs text-[#1B3A5C] mt-2">
                   {recoveryArmed
-                    ? 'Armed and calm. If this connection turns Tight or Likely missed, recovery mode auto-activates here with a step-by-step checklist, alternatives and family-sharing prompts.'
-                    : 'Auto-recovery is off. Turn it on and FOG MODE will prepare a checklist and alternatives automatically if your connection is at risk.'}
+                    ? tr(lang, 'Armed and calm. If this connection turns Tight or Likely missed, recovery mode auto-activates here with a step-by-step checklist, alternatives and family-sharing prompts.')
+                    : tr(lang, 'Auto-recovery is off. Turn it on and FOG MODE will prepare a checklist and alternatives automatically if your connection is at risk.')}
                 </p>
               )}
             </div>
@@ -833,12 +846,12 @@ export function SmartPanel({
                 <Bot className="w-4 h-4 text-[#0F766E]" /> {p.tabAssistant} — AI Journey Recovery
               </h4>
               <p className="text-[11px] text-[#1B3A5C]/65 mt-1">
-                Answers from your live result, walking/crowd estimates and generated plans. Rule-based on-device — no external AI service, nothing leaves your phone.
+                {tr(lang, 'Answers from your live result, walking/crowd estimates and generated plans. Rule-based on-device — no external AI service, nothing leaves your phone.')}
               </p>
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {['Will I make it?', 'What if delay grows?', 'Best alternative?', 'Where do I go at the station?', 'What should I tell family?'].map((q) => (
                   <button key={q} type="button" onClick={() => ask(q)} className="px-3 py-1.5 rounded-full bg-[#EEF2F7] border border-[#1B3A5C]/15 text-[11px] font-bold text-[#1B3A5C] hover:bg-white transition lift">
-                    {q}
+                    {tr(lang, q)}
                   </button>
                 ))}
               </div>
@@ -864,12 +877,12 @@ export function SmartPanel({
                 <input
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="Ask about platform, crowd, confidence, offline…"
+                  placeholder={tr(lang, 'Ask about platform, crowd, confidence, offline…')}
                   className="flex-1 min-w-0 rounded-xl bg-white border border-[#1B3A5C]/20 px-3.5 py-2.5 text-xs text-[#0E2238]"
-                  aria-label="Ask the journey assistant"
+                  aria-label={tr(lang, 'Ask the journey assistant')}
                 />
                 <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F766E] text-white text-xs font-extrabold hover:bg-[#115E59] transition lift">
-                  <Send className="w-3.5 h-3.5" /> Ask
+                  <Send className="w-3.5 h-3.5" /> {tr(lang, 'Ask')}
                 </button>
               </form>
             </div>
@@ -880,11 +893,11 @@ export function SmartPanel({
           <div className="space-y-5">
             <div>
               <h4 className="font-display font-bold text-sm text-[#0E2238] flex items-center gap-2">
-                <Share2 className="w-4 h-4 text-[#D97706]" /> Emergency Journey Sharing
+                <Share2 className="w-4 h-4 text-[#D97706]" /> {tr(lang, 'Emergency Journey Sharing')}
               </h4>
-              <p className="text-[11px] text-[#1B3A5C]/65 mt-1">One tap, only when you choose. Nothing is sent automatically.</p>
+              <p className="text-[11px] text-[#1B3A5C]/65 mt-1">{tr(lang, 'One tap, only when you choose. Nothing is sent automatically.')}</p>
               <div className="rounded-xl bg-[#F8FAFC] border border-[#1B3A5C]/12 px-3.5 py-3 text-xs leading-relaxed text-[#0E2238] mt-3">
-                {journeySummary}
+                {tr(lang, journeySummary)}
               </div>
               <div className="flex flex-wrap gap-2 mt-3">
                 <a href={`https://wa.me/?text=${encodeURIComponent(journeySummary)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#0F766E] text-white text-xs font-extrabold lift">
@@ -898,12 +911,12 @@ export function SmartPanel({
                   onClick={() => void navigator.clipboard?.writeText(journeySummary).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); })}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-[#1B3A5C]/25 text-[#0E2238] text-xs font-extrabold lift"
                 >
-                  <Copy className="w-4 h-4" /> {copied ? 'Copied' : 'Copy summary'}
+                  <Copy className="w-4 h-4" /> {tr(lang, copied ? 'Copied' : 'Copy summary')}
                 </button>
               </div>
 
               <div className="mt-4">
-                <div className="text-xs font-bold text-[#0E2238]">Emergency contacts (saved on this device only)</div>
+                <div className="text-xs font-bold text-[#0E2238]">{tr(lang, 'Emergency contacts (saved on this device only)')}</div>
                 {contacts.length > 0 && (
                   <ul className="mt-2 space-y-2">
                     {contacts.map((c) => (
@@ -911,8 +924,8 @@ export function SmartPanel({
                         <span className="font-bold text-[#0E2238]">{c.name} <span className="font-mono font-semibold text-[#1B3A5C]/70">{c.phone}</span></span>
                         <span className="flex items-center gap-1.5">
                           <a href={`https://wa.me/${c.phone.replace(/\D/g, '')}?text=${encodeURIComponent(journeySummary)}`} target="_blank" rel="noreferrer" className="px-2.5 py-1.5 rounded-lg bg-[#0F766E] text-white font-extrabold">WhatsApp</a>
-                          <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1B3A5C]/25 font-extrabold text-[#0E2238]">Call</a>
-                          <button type="button" aria-label={`Remove ${c.name}`} onClick={() => saveContacts(contacts.filter((x) => x !== c))} className="p-1.5 rounded-lg hover:bg-white text-[#1B3A5C]/60">
+                          <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="px-2.5 py-1.5 rounded-lg bg-white border border-[#1B3A5C]/25 font-extrabold text-[#0E2238]">{tr(lang, 'Call')}</a>
+                          <button type="button" aria-label={tf(lang, 'Remove {0}', c.name)} onClick={() => saveContacts(contacts.filter((x) => x !== c))} className="p-1.5 rounded-lg hover:bg-white text-[#1B3A5C]/60">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </span>
@@ -931,9 +944,9 @@ export function SmartPanel({
                     setContactPhone('');
                   }}
                 >
-                  <input value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Name (e.g. Amma)" className="flex-1 min-w-[130px] rounded-lg bg-white border border-[#1B3A5C]/20 px-3 py-2 text-xs text-[#0E2238]" />
-                  <input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="Phone with country code" inputMode="tel" className="flex-1 min-w-[160px] rounded-lg bg-white border border-[#1B3A5C]/20 px-3 py-2 text-xs font-mono text-[#0E2238]" />
-                  <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#0E2238] text-[#F8FAFC] text-xs font-extrabold lift">Save contact</button>
+                  <input value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder={tr(lang, 'Name (e.g. Amma)')} className="flex-1 min-w-[130px] rounded-lg bg-white border border-[#1B3A5C]/20 px-3 py-2 text-xs text-[#0E2238]" />
+                  <input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder={tr(lang, 'Phone with country code')} inputMode="tel" className="flex-1 min-w-[160px] rounded-lg bg-white border border-[#1B3A5C]/20 px-3 py-2 text-xs font-mono text-[#0E2238]" />
+                  <button type="submit" className="px-3.5 py-2 rounded-lg bg-[#0E2238] text-[#F8FAFC] text-xs font-extrabold lift">{tr(lang, 'Save contact')}</button>
                 </form>
               </div>
             </div>
@@ -943,11 +956,10 @@ export function SmartPanel({
               <div className="text-xs text-[#1B3A5C] space-y-1">
                 <div className="font-display font-bold text-sm text-[#0E2238]">{p.offline}</div>
                 <p>
-                  This result is saved on your device{result.fetchedAt ? ` (live data from ${clockIST(new Date(result.fetchedAt).getTime())} IST)` : ''}.
-                  FOG MODE can be installed as an app (browser menu → Add to Home screen); the shell and your last known verdict, platform and plan open without network, clearly labelled with how old they are. Live train data is never faked offline.
+                  {tf(lang, 'This result is saved on your device{0}. FOG MODE can be installed as an app (browser menu → Add to Home screen); the shell and your last known verdict, platform and plan open without network, clearly labelled with how old they are. Live train data is never faked offline.', result.fetchedAt ? tf(lang, ' (live data from {0} IST)', clockIST(new Date(result.fetchedAt).getTime())) : '')}
                 </p>
                 <p className="flex items-center gap-1.5 font-semibold text-[#0E2238]">
-                  <TrainFront className="w-3.5 h-3.5" /> {online ? 'You are online — data can refresh.' : 'You are offline — last known data is protected.'}
+                  <TrainFront className="w-3.5 h-3.5" /> {tr(lang, online ? 'You are online — data can refresh.' : 'You are offline — last known data is protected.')}
                 </p>
               </div>
             </div>
